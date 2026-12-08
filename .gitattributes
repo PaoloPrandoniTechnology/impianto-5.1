@@ -1,0 +1,4 @@
+# i file vanno sul Raspberry: sempre a capo stile Linux
+* text=auto eol=lf
+*.jpg binary
+*.png binary
