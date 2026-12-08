@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impianto 5.1</title>
+<style>
+:root { --bg:#0b1020; --card:#131a2e; --line:#243052; --txt:#e6ecff; --dim:#8b97b8; --acc:#4fe0b0; --acc2:#4aa8ff; --warn:#ff7a7a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--txt);
+       background:radial-gradient(1200px 600px at 20% -10%, #17305055, transparent), var(--bg); }
+main { max-width:980px; margin:auto; padding:18px 14px 60px; }
+h1 { font-weight:300; font-size:26px; margin:6px 0 18px; } h1 b { color:var(--acc); font-weight:400; }
+h2 { font-weight:400; font-size:17px; margin:0 0 12px; color:var(--dim); letter-spacing:.3px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+.row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+.kv { background:#0e1427; border-radius:10px; padding:10px 12px; } .kv small { color:var(--dim); display:block; font-size:12px; }
+.kv span { font-size:16px; overflow-wrap:anywhere; }
+button, select, input { font:inherit; color:var(--txt); background:#0e1427; border:1px solid var(--line); border-radius:9px; padding:8px 12px; }
+button { cursor:pointer; } button:hover { border-color:var(--acc2); }
+button.on { background:var(--acc); color:#04120c; border-color:var(--acc); }
+button.danger:hover { border-color:var(--warn); color:var(--warn); }
+input[type=number] { width:92px; } input[type=range] { flex:1; min-width:160px; accent-color:var(--acc); padding:0; }
+label { color:var(--dim); }
+canvas { width:100%; height:300px; display:block; background:#0a0f1e; border-radius:10px; touch-action:none; }
+table { width:100%; border-collapse:collapse; margin-top:10px; } td, th { padding:5px 4px; text-align:left; }
+th { color:var(--dim); font-weight:400; font-size:13px; }
+.pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:13px; background:#0e1427; border:1px solid var(--line); }
+.ok { color:var(--acc); } .bad { color:var(--warn); }
+#toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#1d2744; padding:8px 16px; border-radius:20px; opacity:0; transition:.3s; }
+.sel td { background:#18223f; }
+</style>
+</head>
+<body>
+<main>
+<h1>Impianto <b>5.1</b></h1>
+
+<section>
+  <h2>Stato</h2>
+  <div class="grid">
+    <div class="kv"><small>Telefono</small><span id="s_dev">–</span></div>
+    <div class="kv"><small>Brano</small><span id="s_track">–</span></div>
+    <div class="kv"><small>Codec</small><span id="s_codec">–</span></div>
+    <div class="kv"><small>Ampli</small><span id="s_amp">–</span></div>
+    <div class="kv"><small>TV</small><span id="s_tv">–</span></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="b_amp">Accendi ampli</button>
+    <button id="b_tv">Accendi TV</button>
+    <button id="b_disc" class="danger">Scollega telefono</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label for="r_vol">Volume ampli</label>
+    <input type="range" id="r_vol" min="0" max="100"><span id="v_vol" class="pill">–</span>
+  </div>
+</section>
+
+<section>
+  <h2>Alla connessione del telefono</h2>
+  <div class="row">
+    <label>TV</label>
+    <button id="tv_on">Accesa</button><button id="tv_off">Spenta (solo ampli)</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label for="r_volbt">Volume iniziale</label>
+    <input type="range" id="r_volbt" min="0" max="100"><span id="v_volbt" class="pill">–</span>
+  </div>
+</section>
+
+<section>
+  <h2>Nuovi telefoni Bluetooth</h2>
+  <div class="row">
+    <button id="bp_always">Sempre accettati</button><button id="bp_window">Solo su richiesta</button>
+    <button id="bp_pair">Accoppia nuovo telefono (3 min)</button><span id="bp_left" class="pill"></span>
+  </div>
+  <p style="color:var(--dim); font-size:13px; margin:10px 0 0">Con "Solo su richiesta" l'impianto è invisibile ai vicini: i telefoni già accoppiati si collegano comunque.</p>
+</section>
+
+<section>
+  <h2>Schermo della TV</h2>
+  <div class="row" id="styles"></div>
+</section>
+
+<section>
+  <h2>Equalizzatore</h2>
+  <div class="row">
+    <select id="preset"></select>
+    <button id="p_new">Salva come…</button>
+    <button id="p_del" class="danger">Elimina preset</button>
+    <span class="pill" id="preamp">preamp 0 dB</span>
+    <span class="pill" id="eqstat"></span>
+  </div>
+  <p style="color:var(--dim); font-size:13px; margin:10px 0">Trascina i punti per frequenza e guadagno, rotella o pizzico per la larghezza (Q). Ogni modifica si sente subito.</p>
+  <canvas id="cv"></canvas>
+  <table>
+    <thead><tr><th>#</th><th>Tipo</th><th>Frequenza (Hz)</th><th>Guadagno (dB)</th><th>Q</th><th></th></tr></thead>
+    <tbody id="bands"></tbody>
+  </table>
+  <div class="row" style="margin-top:10px"><button id="b_add">+ Aggiungi banda</button><button id="b_flat" class="danger">Azzera</button></div>
+</section>
+
+<section>
+  <h2>Home Assistant (MQTT)</h2>
+  <div class="row">
+    <input id="m_host" placeholder="Indirizzo broker (es. 192.168.0.10)" style="flex:1; min-width:200px">
+    <input id="m_port" type="number" placeholder="1883">
+  </div>
+  <div class="row" style="margin-top:10px">
+    <input id="m_user" placeholder="Utente" autocomplete="username" style="flex:1">
+    <input id="m_pass" type="password" placeholder="Password" autocomplete="current-password" style="flex:1">
+    <button id="m_save">Salva</button>
+  </div>
+  <p>Stato: <span id="m_stat" class="pill">–</span></p>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const FS = 44100, TYPES = ['Peaking','Lowshelf','Highshelf','Highpass','Lowpass','Notch'];
+const TYPE_IT = {Peaking:'Campana', Lowshelf:'Shelf bassi', Highshelf:'Shelf alti', Highpass:'Passa-alto', Lowpass:'Passa-basso', Notch:'Notch'};
+const HAS_GAIN = t => ['Peaking','Lowshelf','Highshelf'].includes(t);
+let conf = null, sel = -1, saveT = null;
+const $ = id => document.getElementById(id);
+const toast = m => { const t = $('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => t.style.opacity = 0, 1800); };
+const api = (p, body) => fetch(p, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {}).then(r => r.json());
+
+// ---- risposta in frequenza (stesse formule RBJ del server e di CamillaDSP)
+function bqDb(b, f) {
+  const A = Math.pow(10, b.gain / 40), w0 = 2 * Math.PI * b.freq / FS, al = Math.sin(w0) / (2 * b.q), cw = Math.cos(w0);
+  let bb, aa;
+  if (b.type === 'Peaking') { bb = [1 + al*A, -2*cw, 1 - al*A]; aa = [1 + al/A, -2*cw, 1 - al/A]; }
+  else if (b.type === 'Lowshelf' || b.type === 'Highshelf') {
+    const s = b.type === 'Lowshelf' ? 1 : -1, sq = 2 * Math.sqrt(A) * al;
+    bb = [A*((A+1) - s*(A-1)*cw + sq), s*2*A*((A-1) - s*(A+1)*cw), A*((A+1) - s*(A-1)*cw - sq)];
+    aa = [(A+1) + s*(A-1)*cw + sq, -s*2*((A-1) + s*(A+1)*cw), (A+1) + s*(A-1)*cw - sq];
+  } else if (b.type === 'Notch') { bb = [1, -2*cw, 1]; aa = [1 + al, -2*cw, 1 - al]; }
+  else { const s = b.type === 'Lowpass' ? 1 : -1, k = b.type === 'Lowpass' ? (1 - cw)/2 : (1 + cw)/2; bb = [k, s*2*k, k]; aa = [1 + al, -2*cw, 1 - al]; }
+  const w = 2 * Math.PI * f / FS, c1 = Math.cos(w), s1 = -Math.sin(w), c2 = Math.cos(2*w), s2 = -Math.sin(2*w);
+  const nr = bb[0] + bb[1]*c1 + bb[2]*c2, ni = bb[1]*s1 + bb[2]*s2, dr = aa[0] + aa[1]*c1 + aa[2]*c2, di = aa[1]*s1 + aa[2]*s2;
+  return 10 * Math.log10(Math.max((nr*nr + ni*ni) / (dr*dr + di*di), 1e-18));
+}
+const bands = () => conf.eq.presets[conf.eq.preset];
+const total = f => bands().reduce((s, b) => s + bqDb(b, f), 0);
+
+// ---- grafico
+const cv = $('cv'), ctx = cv.getContext('2d'), DBR = 15;
+const fx = f => Math.log10(f / 20) / 3 * cv.width, xf = x => 20 * Math.pow(1000, x / cv.width);
+const gy = g => cv.height / 2 - g / DBR * (cv.height / 2 - 14), yg = y => (cv.height / 2 - y) / (cv.height / 2 - 14) * DBR;
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.font = `${11*dpr}px system-ui`; ctx.fillStyle = '#8b97b8'; ctx.strokeStyle = '#1c2645'; ctx.lineWidth = 1;
+  for (const f of [20,50,100,200,500,1000,2000,5000,10000,20000]) {
+    ctx.beginPath(); ctx.moveTo(fx(f), 0); ctx.lineTo(fx(f), cv.height); ctx.stroke();
+    ctx.fillText(f >= 1000 ? f/1000 + 'k' : f, fx(f) + 3*dpr, cv.height - 4*dpr);
+  }
+  for (const g of [-12,-6,0,6,12]) {
+    ctx.strokeStyle = g ? '#1c2645' : '#33406a'; ctx.beginPath(); ctx.moveTo(0, gy(g)); ctx.lineTo(cv.width, gy(g)); ctx.stroke();
+    ctx.fillText((g > 0 ? '+' : '') + g, 4*dpr, gy(g) - 3*dpr);
+  }
+  bands().forEach((b, i) => {                      // curve delle singole bande
+    ctx.strokeStyle = i === sel ? '#4aa8ffaa' : '#4aa8ff40'; ctx.lineWidth = dpr; ctx.beginPath();
+    for (let x = 0; x <= cv.width; x += 3) { const y = gy(bqDb(b, xf(x))); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  });
+  const grad = ctx.createLinearGradient(0, 0, cv.width, 0); grad.addColorStop(0, '#4aa8ff'); grad.addColorStop(1, '#4fe0b0');
+  ctx.strokeStyle = grad; ctx.lineWidth = 2.5 * dpr; ctx.beginPath();
+  for (let x = 0; x <= cv.width; x += 2) { const y = gy(total(xf(x))); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  bands().forEach((b, i) => {
+    const y = gy(HAS_GAIN(b.type) ? b.gain : 0);
+    ctx.fillStyle = i === sel ? '#4fe0b0' : '#e6ecff'; ctx.beginPath(); ctx.arc(fx(b.freq), y, (i === sel ? 9 : 7) * dpr, 0, 7); ctx.fill();
+    ctx.fillStyle = '#0a0f1e'; ctx.fillText(i + 1, fx(b.freq) - 3*dpr, y + 4*dpr);
+  });
+  let peak = 0; for (let i = 0; i < 300; i++) peak = Math.max(peak, total(20 * Math.pow(1000, i / 299)));
+  $('preamp').textContent = `preamp ${(-peak).toFixed(1)} dB`;
+}
+
+let drag = -1;
+const pos = e => { const r = cv.getBoundingClientRect(), d = cv.width / r.width; return [(e.clientX - r.left) * d, (e.clientY - r.top) * d]; };
+cv.addEventListener('pointerdown', e => {
+  const [x, y] = pos(e); let best = -1, bd = 30 * (window.devicePixelRatio || 1);
+  bands().forEach((b, i) => { const d = Math.hypot(fx(b.freq) - x, gy(HAS_GAIN(b.type) ? b.gain : 0) - y); if (d < bd) { bd = d; best = i; } });
+  sel = drag = best; if (best >= 0) cv.setPointerCapture(e.pointerId); render();
+});
+cv.addEventListener('pointermove', e => {
+  if (drag < 0) return; const [x, y] = pos(e), b = bands()[drag];
+  b.freq = Math.round(Math.min(Math.max(xf(x), 10), 20000));
+  if (HAS_GAIN(b.type)) b.gain = Math.round(Math.min(Math.max(yg(y), -24), 24) * 10) / 10;
+  render(); queueSave();
+});
+cv.addEventListener('pointerup', () => drag = -1);
+cv.addEventListener('wheel', e => {
+  if (sel < 0) return; e.preventDefault(); const b = bands()[sel];
+  b.q = Math.round(Math.min(Math.max(b.q * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 0.1), 20) * 100) / 100; render(); queueSave();
+}, {passive:false});
+
+// ---- tabella bande
+function render() {
+  draw();
+  $('bands').innerHTML = '';
+  bands().forEach((b, i) => {
+    const tr = document.createElement('tr'); if (i === sel) tr.className = 'sel';
+    tr.innerHTML = `<td>${i + 1}</td><td><select>${TYPES.map(t => `<option value="${t}"${t === b.type ? ' selected' : ''}>${TYPE_IT[t]}</option>`).join('')}</select></td>
+      <td><input type="number" min="10" max="20000" step="1" value="${b.freq}"></td>
+      <td><input type="number" min="-24" max="24" step="0.1" value="${b.gain}"${HAS_GAIN(b.type) ? '' : ' disabled'}></td>
+      <td><input type="number" min="0.1" max="20" step="0.01" value="${b.q}"></td><td><button class="danger">✕</button></td>`;
+    const [s, f, g, q] = tr.querySelectorAll('select, input');
+    s.onchange = () => { b.type = s.value; render(); queueSave(); };
+    f.onchange = () => { b.freq = +f.value; render(); queueSave(); };
+    g.onchange = () => { b.gain = +g.value; render(); queueSave(); };
+    q.onchange = () => { b.q = +q.value; render(); queueSave(); };
+    tr.querySelector('button').onclick = () => { bands().splice(i, 1); sel = -1; render(); queueSave(); };
+    tr.onclick = ev => { if (ev.target.tagName === 'TD') { sel = i; render(); } };
+    $('bands').appendChild(tr);
+  });
+  $('preset').innerHTML = Object.keys(conf.eq.presets).map(p => `<option${p === conf.eq.preset ? ' selected' : ''}>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</option>`).join('');
+}
+
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save({eq: conf.eq}); }, 120); }
+async function save(part, msg) {
+  const r = await api('/api/config', part);
+  if (r.error) return toast(r.error);
+  $('eqstat').textContent = r.eq_applied ? 'applicato' : 'non applicato';
+  $('eqstat').className = 'pill ' + (r.eq_applied ? 'ok' : 'bad');
+  const keepEq = conf.eq; conf = r.config; if (drag >= 0) conf.eq = keepEq;
+  showSettings(); if (msg) toast(msg);
+}
+
+$('preset').onchange = () => { conf.eq.preset = $('preset').value; sel = -1; render(); save({eq: conf.eq}, 'Preset ' + conf.eq.preset); };
+$('p_new').onclick = () => {
+  const n = prompt('Nome del preset', conf.eq.preset + ' 2'); if (!n) return;
+  conf.eq.presets[n] = JSON.parse(JSON.stringify(bands())); conf.eq.preset = n; render(); save({eq: conf.eq}, 'Preset salvato');
+};
+$('p_del').onclick = () => {
+  if (Object.keys(conf.eq.presets).length < 2) return toast('Serve almeno un preset');
+  if (!confirm(`Eliminare il preset "${conf.eq.preset}"?`)) return;
+  delete conf.eq.presets[conf.eq.preset]; conf.eq.preset = Object.keys(conf.eq.presets)[0]; sel = -1; render(); save({eq: conf.eq}, 'Preset eliminato');
+};
+$('b_add').onclick = () => { bands().push({type:'Peaking', freq:1000, gain:0, q:1}); sel = bands().length - 1; render(); queueSave(); };
+$('b_flat').onclick = () => { bands().splice(0); sel = -1; render(); queueSave(); };
+
+// ---- impostazioni
+function showSettings() {
+  $("bp_always").className = conf.bt_pairing === "always" ? "on" : ""; $("bp_window").className = conf.bt_pairing === "window" ? "on" : "";
+  $("bp_pair").disabled = conf.bt_pairing !== "window";
+  $("bp_left").textContent = conf.bt_pairing !== "window" ? "visibile a tutti" : conf.pair_left > 0 ? "visibile ancora " + conf.pair_left + " s" : "invisibile";
+  $('styles').innerHTML = '';
+  for (const [id, name] of Object.entries(conf.tv_styles || {})) {
+    const b = document.createElement('button'); b.textContent = name; if (id === conf.tv_style) b.className = 'on';
+    b.onclick = () => save({tv_style: id}, 'Stile TV: ' + name); $('styles').appendChild(b);
+  }
+  $('tv_on').className = conf.tv_mode === 'on' ? 'on' : ''; $('tv_off').className = conf.tv_mode === 'off' ? 'on' : '';
+  if (document.activeElement !== $('r_volbt')) { $('r_volbt').value = conf.vol_bt; $('v_volbt').textContent = conf.vol_bt; }
+  if (!['m_host','m_port','m_user','m_pass'].includes(document.activeElement.id)) {
+    $('m_host').value = conf.mqtt.host; $('m_port').value = conf.mqtt.port; $('m_user').value = conf.mqtt.user;
+    $('m_pass').placeholder = conf.mqtt.has_password ? 'Password salvata (lascia vuoto per non cambiarla)' : 'Password';
+  }
+  $('m_stat').textContent = conf.mqtt_status; $('m_stat').className = 'pill ' + (conf.mqtt_status === 'connesso' ? 'ok' : 'bad');
+}
+$('bp_always').onclick = () => save({bt_pairing:'always'}, 'Nuovi telefoni sempre accettati');
+$('bp_window').onclick = () => save({bt_pairing:'window'}, 'Nuovi telefoni solo su richiesta');
+$('bp_pair').onclick = () => api('/api/cmd', {cmd:'pair'}).then(() => api('/api/config')).then(c => { conf = c; showSettings(); toast('Impianto visibile per 3 minuti'); });
+$('tv_on').onclick = () => save({tv_mode:'on'}, 'TV accesa alla connessione');
+$('tv_off').onclick = () => save({tv_mode:'off'}, 'TV spenta alla connessione');
+$('r_volbt').oninput = () => $('v_volbt').textContent = $('r_volbt').value;
+$('r_volbt').onchange = () => save({vol_bt: +$('r_volbt').value}, 'Volume iniziale salvato');
+$('m_save').onclick = () => { save({mqtt:{host:$('m_host').value.trim(), port:+$('m_port').value || 1883, user:$('m_user').value.trim(), password:$('m_pass').value}}, 'MQTT salvato'); $('m_pass').value = ''; };
+
+// ---- stato e comandi
+const cmd = c => api('/api/cmd', {cmd:c}).then(() => toast('Comando inviato'));
+let st = {};
+async function poll() {
+  try {
+    st = await api('/api/state');
+    $('s_dev').textContent = st.connected ? st.device : 'nessuno';
+    $('s_track').textContent = [st.artist, st.title].filter(Boolean).join(' – ') || (st.connected ? 'informazioni non inviate dal telefono' : '–');
+    $('s_codec').textContent = st.codec || '–';
+    $('s_amp').textContent = st.amp === 'on' ? 'acceso' : st.amp === 'standby' ? 'standby' : st.amp;
+    $('s_tv').textContent = st.tv === 'on' ? 'accesa' : st.tv === 'standby' ? 'spenta' : st.tv;
+    $('b_amp').textContent = st.amp === 'on' ? 'Spegni impianto' : 'Accendi ampli';
+    $('b_tv').textContent = st.tv === 'on' ? 'Spegni TV' : 'Accendi TV';
+    $('b_disc').disabled = !st.connected;
+    if (document.activeElement !== $('r_vol') && st.volume != null) { $('r_vol').value = st.volume; $('v_vol').textContent = st.volume; }
+  } catch (e) {}
+}
+$('b_amp').onclick = () => cmd(st.amp === 'on' ? 'amp off' : 'amp on');
+$('b_tv').onclick = () => cmd(st.tv === 'on' ? 'tv off' : 'tv on');
+$('b_disc').onclick = () => cmd('disconnect');
+$('r_vol').oninput = () => $('v_vol').textContent = $('r_vol').value;
+$('r_vol').onchange = () => cmd('volume ' + $('r_vol').value);
+
+window.onresize = draw;
+api('/api/config').then(c => { conf = c; render(); showSettings(); });
+poll(); setInterval(poll, 3000);
+setInterval(() => api('/api/config').then(c => { if (drag < 0 && !saveT) { conf = c; showSettings(); render(); } }), 15000);  // cambi fatti da Home Assistant
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[Unit]
+Description=Impianto 5.1 - ampli e TV via HDMI-CEC con il Bluetooth
+After=bluetooth.service
+[Service]
+ExecStart=/usr/local/bin/cec-autoon.sh
+Restart=always
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Impianto 5.1 - equalizzatore CamillaDSP
+After=sound.target
+Before=bluealsa-aplay.service
+[Service]
+ExecStartPre=/sbin/modprobe snd-aloop
+ExecStart=/usr/local/bin/camilladsp -l warn -a 127.0.0.1 -p 1234 /etc/impianto/camilladsp.yml
+Restart=always
+RestartSec=2
+Nice=-10
+[Install]
+WantedBy=multi-user.target

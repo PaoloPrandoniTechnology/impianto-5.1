@@ -1,0 +1,144 @@
+#!/bin/bash
+# Gestione automatica di ampli 5.1 e TV via HDMI-CEC (unico proprietario del bus CEC):
+#  - telefono Bluetooth connesso    -> accende l'ampli, TV accesa o spenta secondo config, volume iniziale da config
+#  - durante la connessione         -> l'ampli resta acceso e sull'ingresso del Raspberry anche se la TV si spegne
+#  - telefono Bluetooth disconnesso -> standby di ampli e TV
+#  - comandi da pagina web / Home Assistant: righe in $CMD ("amp on|off", "volume N", "tv on|off", "disconnect")
+#  - stato per pagina web / Home Assistant in $STATE
+LOG=/var/log/cec-autoon.log
+CONF=/etc/impianto/config.json
+CMD=/run/impianto/cmd
+STATE=/run/impianto/cec-state.json
+GRACE=5            # secondi di tolleranza prima dello standby (riconnessioni rapide)
+
+log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+conf() { jq -r "$1 // empty" "$CONF" 2>/dev/null; }
+vol_bt()  { local v; v=$(conf .vol_bt); echo "${v:-60}"; }
+tv_mode() { local v; v=$(conf .tv_mode); echo "${v:-on}"; }
+
+cec() {
+	local out
+	out=$(cec-ctl -d /dev/cec0 -t5 "$@" 2>&1)
+	# adattatore non ancora configurato (avvio, riconnessione HDMI): ci registriamo come playback
+	if grep -q unconfigured <<<"$out"; then
+		cec-ctl -d /dev/cec0 --playback --osd-name Impianto-5.1 >/dev/null 2>&1
+		out=$(cec-ctl -d /dev/cec0 -t5 "$@" 2>&1)
+	fi
+	echo "$out"
+}
+key()    { cec --user-control-pressed ui-cmd="$1" --user-control-released >/dev/null; }
+power()  { cec --give-device-power-status | grep -o 'pwr-state: [a-z-]*' | cut -d' ' -f2; }
+tvpower(){ local p; p=$(cec --to 0 --give-device-power-status | grep -o 'pwr-state: [a-z-]*' | cut -d' ' -f2); echo "${p:-standby}"; }
+volume() { cec --give-audio-status | grep -o 'aud-vol-status: [0-9]*' | grep -o '[0-9]*$'; }
+phys()   { cec-ctl -d /dev/cec0 | awk '/Physical Address/ {print $NF}'; }
+to_pi()  {   # ampli sull'ingresso del Raspberry
+	cec --active-source phys-addr="$(phys)" >/dev/null
+	cec --system-audio-mode-request phys-addr="$(phys)" >/dev/null
+}
+wait_amp_on() { for _ in $(seq 10); do sleep 1; [ "$(power)" = on ] && break; done; }
+
+tv_on() {
+	# subito dopo l'accensione dell'ampli la TV a volte ignora il comando: riprovo finché risulta accesa
+	for _ in $(seq 4); do
+		[ "$(tvpower)" = on ] && break
+		cec --to 0 --image-view-on >/dev/null
+		cec --active-source phys-addr="$(phys)" >/dev/null
+		sleep 4
+	done
+}
+tv_off() { cec --to 0 --standby >/dev/null; sleep 2; to_pi; }
+
+amp_on() {
+	local before; before=$(power)
+	if [ "$before" != on ]; then key power-on-function; wait_amp_on; fi
+	to_pi
+	[ "$before" != on ] && sleep 3   # attesa aggancio handshake audio HDMI
+	if [ "$(tv_mode)" = off ]; then tv_off; else tv_on; fi
+	tv_prev=$(tvpower)
+	log "trigger=$1 ampli: ${before:-?} -> $(power), TV -> $tv_prev"
+}
+
+set_volume() {
+	local target=$1 v d k
+	# lo Yamaha perde pressioni se troppo ravvicinate: premo, rileggo e correggo (max 6 giri)
+	for _ in $(seq 6); do
+		v=$(volume); [ -z "$v" ] && break
+		d=$((target - v)); [ ${d#-} -le 1 ] && break
+		k=volume-up; [ $d -lt 0 ] && k=volume-down
+		for _ in $(seq ${d#-}); do key $k; done
+		sleep 0.5
+	done
+	log "volume -> $(volume) (richiesto $target)"
+}
+
+all_off() {
+	key power-off-function
+	cec --to 0 --standby >/dev/null   # la TV non segue l'ampli in standby: la spegniamo noi
+	sleep 3
+	log "trigger=$1 ampli -> $(power), TV -> $(tvpower)"
+}
+
+# Bluetooth connesso: l'ampli deve restare acceso e sull'ingresso del Raspberry anche se la TV si spegne
+# (lo Yamaha alla TV in standby va in standby o cambia ingresso). La TV non viene riaccesa.
+keep_amp() {
+	local tv; tv=$(tvpower)
+	if [ "$(power)" != on ]; then
+		key power-on-function; wait_amp_on
+		to_pi
+		sleep 2
+		# dopo la riaccensione lo Yamaha non si riaggancia al flusso HDMI già aperto: lo riapro
+		systemctl restart camilladsp
+		log "ampli spento con Bluetooth connesso: riacceso -> $(power), audio HDMI riaperto"
+		set_volume "$(vol_bt)"
+	elif [ "$tv" != "$tv_prev" ] && [ "$tv" != on ]; then
+		to_pi
+		log "TV $tv_prev -> $tv: ampli riportato sul Raspberry"
+	fi
+	tv_prev=$tv
+}
+
+write_state() {
+	local p v; p=$(power); v=$(volume)
+	printf '{"amp":"%s","volume":%s,"tv":"%s","ts":%s}\n' "${p:-unknown}" "${v:-null}" "$(tvpower)" "$(date +%s)" > "$STATE.tmp" \
+		&& mv "$STATE.tmp" "$STATE"
+}
+
+run_cmds() {
+	[ -s "$CMD" ] || return
+	local lines; lines=$(cat "$CMD"); : > "$CMD"
+	while read -r c a; do
+		case "$c" in
+			amp)        if [ "$a" = on ]; then amp_on comando; else   # spegnere con il telefono connesso: lo scollego, altrimenti keep_amp riaccende
+			            bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null; all_off comando; prev=""; fi ;;
+			volume)     [[ "$a" =~ ^[0-9]+$ ]] && set_volume "$a" ;;
+			tv)         if [ "$a" = on ]; then tv_on; else tv_off; fi; tv_prev=$(tvpower); log "comando TV -> $tv_prev" ;;
+			disconnect) bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null
+			            log "comando: telefono scollegato" ;;
+		esac
+	done <<<"$lines"
+	write_state
+}
+
+
+mkdir -p /run/impianto; touch "$CMD"; chgrp impianto /run/impianto "$CMD"; chmod 750 /run/impianto; chmod 660 "$CMD"   # solo il servizio web (gruppo impianto) può dare comandi
+log "avvio servizio"
+prev=""; tv_prev=on; n=0
+while sleep 2; do
+	n=$((n + 1))
+	run_cmds
+	now=$(bluetoothctl devices Connected 2>/dev/null)
+	if [ -n "$now" ] && [ -z "$prev" ]; then
+		amp_on bluetooth-connesso
+		set_volume "$(vol_bt)"
+		write_state
+	elif [ -n "$now" ] && [ $((n % 3)) = 0 ]; then
+		keep_amp   # ogni ~6 s
+	elif [ -z "$now" ] && [ -n "$prev" ]; then
+		sleep $GRACE
+		now=$(bluetoothctl devices Connected 2>/dev/null)
+		[ -z "$now" ] && all_off bluetooth-disconnesso
+		write_state
+	fi
+	[ $((n % 5)) = 0 ] && write_state   # ogni ~10 s per pagina web e Home Assistant
+	prev=$now
+done

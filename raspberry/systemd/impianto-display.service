@@ -1,0 +1,13 @@
+[Unit]
+Description=Impianto 5.1 - schermo TV (aurora e informazioni brano)
+After=systemd-user-sessions.service bluealsa.service
+[Service]
+# il tuo utente (deve stare nei gruppi video, render, input)
+User=pi
+SupplementaryGroups=video render input
+Environment=SDL_VIDEODRIVER=kmsdrm
+ExecStart=/usr/bin/nice -n 10 /usr/bin/python3 /opt/impianto/impianto-display.py
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

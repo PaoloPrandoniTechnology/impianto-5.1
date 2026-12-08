@@ -1,0 +1,258 @@
+{
+  "type": "grid",
+  "cards": [
+    {
+      "type": "heading",
+      "heading": "Impianto 5.1",
+      "icon": "mdi:speaker-wireless",
+      "card_mod": {
+        "style": "ha-card { --ha-heading-card-title-font-size: 20px; --ha-heading-card-title-font-weight: 700; letter-spacing: .3px; }"
+      },
+      "badges": [
+        {
+          "type": "button",
+          "icon": "mdi:tune-variant",
+          "tap_action": {
+            "action": "url",
+            "url_path": "http://impianto51.local/"
+          }
+        }
+      ]
+    },
+    {
+      "type": "custom:button-card",
+      "entity": "binary_sensor.impianto_5_1_telefono_connesso",
+      "triggers_update": "all",
+      "show_icon": false,
+      "show_name": false,
+      "show_state": false,
+      "tap_action": {
+        "action": "url",
+        "url_path": "http://impianto51.local/"
+      },
+      "styles": {
+        "card": [
+          {
+            "padding": "18px"
+          },
+          {
+            "border-radius": "28px"
+          },
+          {
+            "border": "1px solid rgba(255,255,255,.14)"
+          },
+          {
+            "box-shadow": "0 12px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10)"
+          },
+          {
+            "overflow": "hidden"
+          },
+          {
+            "color": "#fff"
+          },
+          {
+            "background": "[[[ return entity.state==='on' ? 'linear-gradient(145deg, rgba(139,92,246,.38), rgba(79,224,176,.10))' : 'linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03))' ]]]"
+          }
+        ],
+        "grid": [
+          {
+            "grid-template-areas": "'icon info'"
+          },
+          {
+            "grid-template-columns": "auto 1fr"
+          },
+          {
+            "column-gap": "18px"
+          },
+          {
+            "align-items": "center"
+          }
+        ],
+        "custom_fields": {
+          "info": [
+            {
+              "justify-self": "start"
+            },
+            {
+              "text-align": "left"
+            },
+            {
+              "min-width": "0"
+            }
+          ]
+        }
+      },
+      "custom_fields": {
+        "icon": "[[[ const on=entity.state==='on'; return '<div style=\"width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:'+(on?'rgba(139,92,246,.35)':'rgba(255,255,255,.08)')+';'+(on?'box-shadow:0 0 24px rgba(139,92,246,.6)':'')+'\"><ha-icon icon=\"'+(on?'mdi:bluetooth-audio':'mdi:bluetooth-off')+'\" style=\"--mdc-icon-size:36px\"></ha-icon></div>'; ]]]",
+        "info": "[[[ const g=e=>states[e]?states[e].state:'–'; const on=entity.state==='on'; const tr=g('sensor.impianto_5_1_brano');\n return '<div style=\"font-size:13px;opacity:.7;text-transform:uppercase;letter-spacing:1px\">'+(on?'In riproduzione da':'Nessun telefono')+'</div>'\n + '<div style=\"margin-top:6px;font-size:22px;font-weight:700\">'+(on?g('sensor.impianto_5_1_telefono'):'In attesa')+'</div>'\n + (on&&tr!=='-'?'<div style=\"margin-top:4px;font-size:15px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">'+tr+'</div>':'')\n + '<div style=\"margin-top:6px;font-size:13px;opacity:.7\">'+(on?'Bluetooth · '+g('sensor.impianto_5_1_codec')+' · EQ '+g('select.impianto_5_1_equalizzatore'):'Collegati via Bluetooth a Impianto-5.1')+'</div>'; ]]]"
+      },
+      "grid_options": {
+        "columns": 12,
+        "rows": 2
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "switch.impianto_5_1_ampli",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }\n{% if states(config.entity) in ['on','open','opening','playing','heat','cool','auto','heat_cool','dry','fan_only'] %}\nha-card { background: linear-gradient(145deg, rgba(139,92,246,.38), rgba(139,92,246,.10)) !important;\n  border-color: rgba(139,92,246,.65) !important;\n  box-shadow: 0 0 28px rgba(139,92,246,.45), 0 10px 34px rgba(0,0,0,.40) !important; }\n{% endif %}"
+      },
+      "name": "Ampli",
+      "icon": "mdi:amplifier",
+      "color": "purple",
+      "grid_options": {
+        "columns": 6
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "button.impianto_5_1_scollega_telefono",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "Scollega",
+      "icon": "mdi:bluetooth-off",
+      "color": "red",
+      "hide_state": true,
+      "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "button.impianto_5_1_scollega_telefono"
+        }
+      },
+      "grid_options": {
+        "columns": 6
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "number.impianto_5_1_volume_ampli",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "Volume",
+      "icon": "mdi:volume-high",
+      "color": "purple",
+      "features": [
+        {
+          "type": "numeric-input",
+          "style": "slider"
+        }
+      ],
+      "grid_options": {
+        "columns": 12
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "select.impianto_5_1_equalizzatore",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "Equalizzatore",
+      "icon": "mdi:equalizer",
+      "color": "teal",
+      "features": [
+        {
+          "type": "select-options"
+        }
+      ],
+      "grid_options": {
+        "columns": 12
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "select.impianto_5_1_stile_schermo_tv",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "Schermo TV",
+      "icon": "mdi:palette",
+      "color": "indigo",
+      "features": [
+        {
+          "type": "select-options"
+        }
+      ],
+      "grid_options": {
+        "columns": 12
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "select.impianto_5_1_tv_alla_connessione",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "TV alla connessione",
+      "icon": "mdi:television",
+      "features": [
+        {
+          "type": "select-options"
+        }
+      ],
+      "grid_options": {
+        "columns": 6
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "number.impianto_5_1_volume_alla_connessione",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "Volume iniziale",
+      "icon": "mdi:volume-plus",
+      "features": [
+        {
+          "type": "numeric-input",
+          "style": "buttons"
+        }
+      ],
+      "grid_options": {
+        "columns": 6
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "select.impianto_5_1_nuovi_telefoni",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "Nuovi telefoni",
+      "icon": "mdi:shield-lock",
+      "color": "amber",
+      "features": [
+        {
+          "type": "select-options"
+        }
+      ],
+      "grid_options": {
+        "columns": 6
+      }
+    },
+    {
+      "type": "tile",
+      "entity": "button.impianto_5_1_accoppia_nuovo_telefono",
+      "card_mod": {
+        "style": "ha-card {\n  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03)) !important;\n  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;\n  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;\n  box-shadow: 0 10px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08) !important;\n  transition: background .5s ease, box-shadow .5s ease, border-color .5s ease, transform .2s ease;\n}\nha-card:hover { transform: translateY(-2px); }"
+      },
+      "name": "Accoppia telefono",
+      "icon": "mdi:bluetooth-connect",
+      "color": "blue",
+      "hide_state": true,
+      "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "button.impianto_5_1_accoppia_nuovo_telefono"
+        }
+      },
+      "grid_options": {
+        "columns": 6
+      }
+    }
+  ]
+}
