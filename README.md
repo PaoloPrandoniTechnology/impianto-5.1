@@ -105,7 +105,7 @@ Se in casa usi [Home Assistant](https://www.home-assistant.io/), l'impianto comp
 come dispositivo "Impianto 5.1" (serve l'integrazione MQTT con Mosquitto). Basta inserire
 indirizzo, utente e password del server MQTT nella pagina web.
 
-<!-- HA-SCREENSHOT -->
+<img src="docs/img/homeassistant.png" alt="La sezione Impianto 5.1 nella plancia di Home Assistant" width="390">
 
 Cosa ottieni:
 
