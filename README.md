@@ -132,7 +132,7 @@ Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del 
 | Stile | Com'è | Come reagisce alla musica |
 |---|---|---|
 | 🔯 **Caleidoscopio** | un fiore di luce a sei spicchi a specchio, in viola, azzurro e oro | gira e si accende coi bassi |
-| 🫧 **Lampada di lava** | bolle calde che salgono, si toccano e si fondono come in una lampada anni '70 | le bolle si gonfiano a ogni colpo |
+| 🫧 **Lampada di lava** | bolle calde che vagano lente, si toccano e si fondono come in una lampada anni '70 | le bolle si gonfiano a ogni colpo |
 | 🌀 **Tunnel** | un tunnel azzurro in cui si viaggia verso il centro | più musica, più veloce si avanza |
 | ✨ **Lucciole** | lucciole verdi che vagano e lampeggiano in un bosco di notte | si accendono con gli acuti, volano più in fretta col volume |
 | 🌧️ **Pioggia** | pioggia sottile e cerchi dove le gocce toccano terra | scroscia più forte col volume, lampi tenui sui colpi forti |
