@@ -112,7 +112,7 @@ circa 40 €) collegato all'ampli con **un solo cavo HDMI**. Da lì il Raspberry
 
 ## 🌌 Lo schermo della TV: 20 stili
 
-<img src="docs/img/tv-mosaico.jpg" alt="I primi 10 stili dello schermo TV" width="100%">
+<img src="docs/img/tv-mosaico.jpg" alt="Gli 11 stili originali dello schermo TV" width="100%">
 
 Ogni stile **reagisce alla musica**: i colori pulsano coi bassi, le linee seguono l'onda sonora e ogni
 **colpo di cassa** dà una spinta all'animazione. Un guadagno automatico le fa muovere bene anche a volume basso.

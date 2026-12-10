@@ -239,7 +239,7 @@ STYLES = {
     'spettro':  ('Spettro classico', 'gradient', 'notte', ('bars',), 0.55, 1.0),
     'anello':   ('Anello sonoro', 'plasma', 'cosmo', ('ring',), 0.55, 0.35),
     'stelle':   ('Viaggio stellare', 'black', None, ('warp',), 0.60, 1.0),
-    'brace':    ('Brace', 'plasma', 'brace', ('embers',), 0.06, 0.8),
+    'brace':    ('Brace', 'plasma', 'brace', ('embers', 'bokeh'), 0.06, 0.8),
     'minimale': ('Minimale', 'black', None, ('line',), 0.55, 1.0),
     'respiro':  ('Respiro', 'gradient', 'yoga', ('motes', 'ripples', 'threads'), 0.08, 1.0),
     # sfondo 'fb' = retroazione: la tavolozza è il nome del preset (vedi fb_frame)
@@ -417,8 +417,11 @@ class Fields:
         dx, dy = x - 1.25, y - 0.6
         glow = np.exp(-(dx * dx + dy * dy) * (1 / (0.022 + 0.03 * min(e, 1.5)))) * (0.35 + 0.9 * e)
         v = sky + glow
-        sea = y > 0.68                                   # riflesso sul mare: più scuro e tremolante
-        v = np.where(sea, v * 0.55 + 0.06 * np.sin(x * 40 + T * 6) * glow * (2 + 6 * e), v)
+        sea = y > 0.68                                   # riflesso sul mare: il sole specchiato, rotto da onde orizzontali
+        my = 1.36 - y + 0.012 * np.sin(y * 90 - T * 5 + np.sin(x * 7 + T))
+        mg = np.exp(-(dx * dx * 2.5 + (my - 0.6) ** 2) * (1 / (0.022 + 0.03 * min(e, 1.5)))) * (0.35 + 0.9 * e)
+        wave = 0.75 + 0.25 * np.sin(y * 140 - T * 7 + np.sin(x * 9 - T * 2) * 2)
+        v = np.where(sea, sky * 0.5 + mg * 0.7 * wave, v)
         return np.clip(v, 0, 1)
 
     def gradient(self, T, e):
@@ -532,6 +535,23 @@ def run(bench=0, forced_style=None):
     screen_mode, screen_toast, giro_track, giro_at = 'normale', -10.0, None, 0.0
     info_lines, flash = [], ('', -10.0)          # flash: pulsante del lettore appena premuto
 
+    def ribbon(xs, ys, col, a, w, glow=4.0):
+        """Linea spessa w con alone largo glow*w: linee parallele lungo la normale + dischi morbidi lungo la curva."""
+        xs, ys = np.asarray(xs, np.float32), np.asarray(ys, np.float32)
+        gx, gy = np.gradient(xs), np.gradient(ys)
+        n = np.hypot(gx, gy) + 1e-6
+        nx, ny = -gy / n, gx / n
+        g = w * glow
+        bokeh.color, bokeh.alpha = col, int(max(0, min(255, a * 0.45)))
+        for x, y in zip(xs[::3].tolist(), ys[::3].tolist()):
+            bokeh.draw(dstrect=(x - g / 2, y - g / 2, g, g))
+        ren.draw_color = col + (int(max(0, min(255, a))),)
+        m = max(1, int(round(w)))
+        for o in np.linspace(-(m - 1) / 2, (m - 1) / 2, m).tolist():
+            pts = list(zip((xs + nx * o).tolist(), (ys + ny * o).tolist()))
+            for p1, p2 in zip(pts, pts[1:]):
+                ren.draw_line(p1, p2)
+
     def floaters(dt, now, level, high, bass, hue, calm, size_mul, speed_mul, hue_fix, flicker):
         """Luci che salgono: bokeh (aurora), bolle (oceano), braci (brace)."""
         for L in lights:
@@ -553,12 +573,8 @@ def run(bench=0, forced_style=None):
         curve = np.interp(u, band_pos, line_v) * np.sin(np.pi * u)
         xs = (u * SW).tolist()
         ys = SH * 0.55 + SH * 0.02 * np.sin(u * 6 + now * 0.7) - curve * SH * (0.32 + 0.25 * bass + 0.2 * kick)
-        col = hsv(hue, 0.45, 1.0)
-        for off, a in ((0, 235), (1.5, 160), (-1.5, 160), (3.5, 70), (-3.5, 70)):
-            ren.draw_color = (int(col[0]), int(col[1]), int(col[2]), int(a * calm))
-            pts = list(zip(xs, (ys + off * k).tolist()))
-            for p1, p2 in zip(pts, pts[1:]):
-                ren.draw_line(p1, p2)
+        col = tuple(int(c) for c in hsv(hue, 0.45, 1.0))
+        ribbon(np.array(xs), ys, col, 240 * calm, (4 + 3 * min(bass, 1.2) + 4 * kick) * k, 5)
 
     def threads(dt, now, level, bass, calm):
         """Respiro: alone che respira e fili colorati che si inseguono."""
@@ -779,17 +795,14 @@ def run(bench=0, forced_style=None):
         curve = np.interp(u, band_pos, silk) * np.sin(np.pi * u)
         xs = u * SW
         for j in range(n):
-            col = hsv(hue + 0.1 * j, 0.4, 1.0)
-            ren.draw_color = (int(col[0]), int(col[1]), int(col[2]), alpha)
+            col = tuple(int(c) for c in hsv(hue + 0.1 * j, 0.45, 1.0))
             ys = SH * 0.6 + SH * 0.012 * np.sin(u * 7 + now * 0.5 + j * 1.7) - curve * SH * 0.34 * (1 - 0.15 * j)
-            pts = list(zip(xs.tolist(), ys.tolist()))
-            for p1, p2 in zip(pts, pts[1:]):
-                ren.draw_line(p1, p2)
+            ribbon(xs, ys, col, alpha * (1 + 0.6 * kick), (3.5 - 0.7 * j) * k * (1 + 0.5 * kick))
 
     def deco(name, dt, now, v, level, high, bass, hue, calm):
         nonlocal peaks
         if name == 'silk':
-            silk_lines(now, hue, 3, 60)
+            silk_lines(now, hue, 3, 150 * calm)
         elif name == 'line':
             glow_line(now, v, hue, bass, calm)
         elif name == 'motes':                    # piccole luci calde che fluttuano
@@ -801,10 +814,8 @@ def run(bench=0, forced_style=None):
                 if a >= 1:
                     continue
                 r = SH * (0.08 + 0.55 * (1 - (1 - a) ** 2))
-                ren.draw_color = (240, 175, 120, int(150 * (1 - a) * calm))
-                pts = [(cx + r * math.cos(t), cy + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 97).tolist()]
-                for p1, p2 in zip(pts, pts[1:]):
-                    ren.draw_line(p1, p2)
+                t = np.linspace(0, 2 * math.pi, 73)
+                ribbon(cx + r * np.cos(t), cy + r * np.sin(t), (240, 175, 120), 170 * (1 - a) * calm, 2 * k, 3)
         elif name == 'threads':
             threads(dt, now, level, bass, calm)
         elif name == 'bokeh':
@@ -812,12 +823,18 @@ def run(bench=0, forced_style=None):
         elif name == 'bubbles':
             floaters(dt, now, level, high, bass, hue, calm, 0.35, 2.2, 0.55, 0)
         elif name == 'embers':
-            floaters(dt, now, level, high, bass, hue, calm, 0.22, 3.0, 0.06, 1)
+            floaters(dt, now, level, high, bass, hue, calm, 0.4, 3.0, 0.06, 1)
         elif name == 'stars':
-            for sx, sy, sz, ph in stars:
-                bar.color = (235, 225, 255)
-                bar.alpha = int((90 + 120 * high) * (0.5 + 0.5 * math.sin(now * 1.3 + ph)) * calm)
-                bar.draw(dstrect=(sx, sy, sz, sz))
+            for i, (sx, sy, sz, ph) in enumerate(stars):
+                tw = (0.5 + 0.5 * math.sin(now * 1.3 + ph))
+                a = min(255, (110 + 140 * high + 120 * kick) * tw * calm)
+                z = sz * (1.3 + 0.8 * kick)
+                if i % 6 == 0:                                   # stelle grandi: alone colorato
+                    g = z * (7 + 6 * high)
+                    bokeh.color, bokeh.alpha = tuple(int(c) for c in hsv(hue + 0.1 * math.sin(ph), 0.4, 1.0)), int(a * 0.5)
+                    bokeh.draw(dstrect=(sx - g / 2, sy - g / 2, g, g))
+                bar.color, bar.alpha = (235, 225, 255), int(a)
+                bar.draw(dstrect=(sx - z / 2, sy - z / 2, z, z))
         elif name == 'warp':
             cx, cy, f = SW / 2, SH / 2, SH * 0.5
             speed = (0.04 + 2.5 * level + 2.0 * min(bass, 1.2) + 3.0 * kick) * dt
@@ -829,15 +846,17 @@ def run(bench=0, forced_style=None):
                     continue
                 x0, y0 = cx + s[0] / z0 * f, cy + s[1] / z0 * f
                 x1, y1 = cx + s[0] / s[2] * f, cy + s[1] / s[2] * f
-                b = int(min(255, (1.1 - s[2]) * 230 * calm))
-                ren.draw_color = (200, 220, 255, b)
+                b = int(min(255, (1.1 - s[2]) * 255 * calm))
+                d = (1.2 - s[2]) * 5 * k                   # testa della stella, più grande quando è vicina
+                ren.draw_color = tuple(int(c) for c in hsv(hue + 0.15 * s[0], 0.25, 1.0)) + (b,)
                 ren.draw_line((x0, y0), (x1, y1))
-                d = (1.2 - s[2]) * 4 * k                   # testa della stella, più grande quando è vicina
-                bar.color, bar.alpha = (220, 230, 255), b
+                if s[2] < 0.5:                             # le stelle vicine lasciano una scia doppia
+                    ren.draw_line((x0 + 1, y0 + 1), (x1 + 1, y1 + 1))
+                bar.color, bar.alpha = (225, 235, 255), b
                 bar.draw(dstrect=(x1 - d / 2, y1 - d / 2, d, d))
         elif name == 'bars':
             peaks = np.maximum(peaks - dt * 0.35, v)
-            n, base, maxh = BANDS, SH * 0.62, SH * 0.32
+            n, base, maxh = BANDS, SH * 0.64, SH * 0.4
             w = (SW - 2 * 70 * k) / n
             for i in range(n):
                 col = hsv(0.55 + 0.35 * i / n, 0.6, 1.0)
@@ -847,8 +866,15 @@ def run(bench=0, forced_style=None):
                 bar.draw(dstrect=(x, base - h, w * 0.7, h))
                 bar.alpha = int(50 * calm)                # riflesso
                 bar.draw(dstrect=(x, base + 4 * k, w * 0.7, h * 0.35))
-                bar.alpha = int(230 * calm)               # picco
-                bar.draw(dstrect=(x, base - float(peaks[i]) * maxh - 6 * k, w * 0.7, 3 * k))
+                bar.alpha = int(min(255, 150 + 100 * kick) * calm)   # punta della barra più chiara
+                bar.color = tuple(int(c * 0.4 + 153) for c in col)
+                bar.draw(dstrect=(x, base - h, w * 0.7, min(h, 5 * k)))
+                py = base - float(peaks[i]) * maxh - 6 * k
+                bar.color, bar.alpha = (int(col[0]), int(col[1]), int(col[2])), int(240 * calm)   # picco con alone
+                bar.draw(dstrect=(x, py, w * 0.7, 3 * k))
+                g = w * 1.6
+                bokeh.color, bokeh.alpha = bar.color, int(90 * calm)
+                bokeh.draw(dstrect=(x + w * 0.35 - g / 2, py - g / 4, g, g / 2))
         elif name == 'ring':
             cx, cy, n = SW / 2, SH * 0.42, 96
             r0 = SH * 0.16 * (0.9 + 0.3 * min(bass, 1.2))
