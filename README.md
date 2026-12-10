@@ -1,164 +1,292 @@
-# Impianto 5.1 — il tuo vecchio ampli diventa un impianto Bluetooth intelligente
+<div align="center">
 
-![Aurora boreale sulla TV mentre suona un brano](docs/img/tv-aurora.jpg)
+# 🎵 Impianto 5.1
 
-## A cosa serve
+### Il tuo vecchio home theater diventa un impianto Bluetooth intelligente<br>e il Raspberry diventa **il telecomando di tutta la casa audio-video**
 
-Hai un amplificatore home theater 5.1 (nel nostro caso uno Yamaha) collegato alla TV.
-Suona benissimo, ma **non ha il Bluetooth**. Per ascoltare la musica del telefono
-servirebbero cavi, telecomandi e l'accensione manuale di tutto.
+<p>
+<img alt="Raspberry Pi" src="https://img.shields.io/badge/Raspberry%20Pi-3-C51A4A?logo=raspberrypi&logoColor=white">
+<img alt="Bluetooth" src="https://img.shields.io/badge/Bluetooth-aptX%20HD%20%C2%B7%20aptX%20%C2%B7%20SBC-0082FC?logo=bluetooth&logoColor=white">
+<img alt="HDMI-CEC" src="https://img.shields.io/badge/HDMI--CEC-controllo%20completo-8B5CF6">
+<img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-MQTT%20discovery-18BCF2?logo=homeassistant&logoColor=white">
+<img alt="CamillaDSP" src="https://img.shields.io/badge/Equalizzatore-CamillaDSP%2064%20bit-4FE0B0">
+<img alt="Lingua" src="https://img.shields.io/badge/lingua-italiano-009246">
+</p>
 
-Questo progetto risolve il problema con un **Raspberry Pi** (un piccolo computer da circa
-40 €) collegato all'ampli con un cavo HDMI. Una volta installato:
+<img src="docs/img/tv-aurora.jpg" alt="Aurora boreale sulla TV mentre suona un brano" width="100%">
 
-- **Prendi il telefono e ti colleghi via Bluetooth a "Impianto-5.1"**: fine.
-- L'**ampli si accende da solo** e si porta al volume che hai scelto.
-- La **TV si accende** e mostra un'animazione rilassante che **si muove a ritmo di musica**,
-  con titolo, artista, ora e barra di avanzamento del brano.
-  Se preferisci, la TV può restare spenta: suona solo l'ampli.
-- Quando ti scolleghi (o esci di casa col telefono), **dopo pochi secondi si spegne tutto**.
-- Da una **pagina web** (dal telefono o dal PC) regoli l'**equalizzatore**, il volume, lo stile
-  dello schermo e chi può collegarsi.
-- Tutto è comandabile anche da **Home Assistant**, la domotica di casa.
+**Ti colleghi col telefono → si accende tutto → la TV balla con la musica → ti scolleghi → si spegne tutto.**<br>
+Nessun telecomando, nessun cavo, nessuna app da installare.
 
-Nessun telecomando, nessun cavo da collegare, nessuna app da installare.
+</div>
 
 ---
 
-## Come si usa (per tutti i giorni)
+## ✨ In breve
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 📱 Un tocco e suona
+Ti colleghi via Bluetooth a **Impianto-5.1**. L'ampli si accende da solo, si porta al volume che preferisci e suona la musica del telefono su tutto il 5.1.
+
+</td>
+<td width="33%" valign="top">
+
+### 🌌 La TV si accende e danza
+Dieci animazioni rilassanti che **si muovono a ritmo di musica**, con titolo, artista, ora e barra di avanzamento del brano.
+
+</td>
+<td width="33%" valign="top">
+
+### 💤 Ti scolleghi e si spegne tutto
+Esci di casa o spegni il Bluetooth: dopo 5 secondi ampli e TV vanno in standby. Zero sprechi.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎛️ Equalizzatore da studio
+Una curva che **trascini col dito**, motore professionale a 64 bit, protezione automatica dalla distorsione.
+
+</td>
+<td valign="top">
+
+### 🕹️ Un telecomando per tutto
+Il Raspberry comanda **TV e ampli via HDMI-CEC**: accensione, volume, muto, ingressi, sorgente audio, tasti della TV. Tutto da Home Assistant.
+
+</td>
+<td valign="top">
+
+### 🏠 Domotica integrata
+Compare **da solo** in Home Assistant con 34 comandi e sensori, pronti per plance e automazioni.
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🤔 A cosa serve
+
+Hai un **amplificatore home theater 5.1** collegato alla TV (qui uno Yamaha HTR-2071 con una TV Philips).
+Suona benissimo, ma **non ha il Bluetooth**. Ascoltare la musica del telefono vorrebbe dire cavi,
+tre telecomandi, scegliere l'ingresso giusto e ricordarsi di spegnere tutto.
+
+Questo progetto risolve il problema con un **Raspberry Pi** (un computer grande come un mazzo di carte,
+circa 40 €) collegato all'ampli con **un solo cavo HDMI**. Da lì il Raspberry:
+
+- 🎧 **riceve la musica** dal telefono via Bluetooth, in alta qualità (aptX HD, aptX o SBC);
+- 🔊 **la manda all'ampli** attraverso l'HDMI, passando per un equalizzatore preciso;
+- 📺 **disegna sulla TV** un'animazione che reagisce alla musica;
+- 🕹️ **diventa il telecomando di tutto l'impianto**: grazie all'HDMI-CEC, il "linguaggio"
+  con cui TV e ampli si parlano nel cavo HDMI, accende, spegne, alza il volume, cambia ingresso
+  e sorgente audio di TV e ampli, e ascolta tutto quello che si dicono;
+- 🏠 **mette tutti questi comandi in Home Assistant**, così li usi dalla plancia di casa,
+  dal telefono o nelle automazioni ("quando arrivo a casa, fai partire la musica").
+
+---
+
+## 📅 Come si usa tutti i giorni
 
 | Vuoi… | Fai così |
 |---|---|
-| Ascoltare musica | Sul telefono apri il Bluetooth e tocca **Impianto-5.1**. Poi avvia la musica in qualsiasi app. |
-| Smettere | Scollega il Bluetooth (o spegnilo). Dopo ~5 secondi ampli e TV vanno in standby. |
-| Alzare/abbassare | Usa i tasti del volume del telefono, oppure il cursore "Volume ampli" nella pagina web o in Home Assistant. |
-| Spegnere la TV ma continuare ad ascoltare | Spegni la TV col suo telecomando: l'ampli resta acceso. Se si spegnesse, l'impianto lo riaccende da solo finché il telefono è collegato. |
-| Accendere la TV mentre ascolti | Accendila col suo telecomando: anche se all'avvio la TV passa ai canali, entro pochi secondi l'impianto riporta TV e ampli sulla musica. |
-| Cambiare l'animazione sulla TV | Pagina web → **Schermo della TV** → scegli uno dei 10 stili. Cambia in 2 secondi. |
-| Regolare il suono | Pagina web → **Equalizzatore**. Scegli un preset (Piatto, Musica, Notte) o crea il tuo. |
-| Collegare un telefono nuovo | Con "Sempre accettati" basta collegarsi. Con "Solo su richiesta" premi prima **Accoppia nuovo telefono**: hai 3 minuti. |
+| 🎵 **Ascoltare musica** | Sul telefono apri il Bluetooth e tocca **Impianto-5.1**. Avvia la musica in qualsiasi app. |
+| ⏹️ **Smettere** | Scollega il Bluetooth (o spegnilo). Dopo ~5 secondi ampli e TV vanno in standby. |
+| 🔉 **Alzare o abbassare** | Tasti del volume del telefono, oppure il cursore "Volume" nella pagina web o in Home Assistant. |
+| 🌙 **Spegnere la TV e continuare ad ascoltare** | Spegni la TV col suo telecomando: l'ampli resta acceso. Se si spegnesse, l'impianto lo riaccende finché il telefono è collegato. |
+| 📺 **Accendere la TV mentre ascolti** | Accendila col suo telecomando: anche se all'avvio passa ai canali, entro pochi secondi l'impianto riporta TV e ampli sulla musica. |
+| ⏯️ **Pausa o brano successivo dal divano** | Con la TV sull'impianto, usa ▶ ⏸ ⏭ ⏮ del **telecomando della TV**: comandano il telefono. |
+| 🎨 **Cambiare l'animazione** | Pagina web o Home Assistant → **Schermo TV** → uno dei 10 stili. Cambia in 2 secondi. |
+| 🎚️ **Regolare il suono** | Pagina web → **Equalizzatore**: preset Piatto, Musica, Notte o il tuo. |
+| 🔐 **Collegare un telefono nuovo** | Con "Sempre accettati" basta collegarsi. Con "Solo su richiesta" premi prima **Accoppia nuovo telefono**: hai 3 minuti. |
 
-La prima volta che un telefono si collega non c'è nessun codice da confermare.
-I telefoni già collegati in passato vengono riconosciuti sempre.
+> La prima volta che un telefono si collega non c'è nessun codice da confermare.
+> I telefoni già collegati vengono riconosciuti sempre.
 
 ---
 
-## Lo schermo della TV: 10 stili
+## 🌌 Lo schermo della TV: 10 stili
 
-Ogni stile reagisce alla musica: i colori pulsano coi bassi, le linee seguono la forma
-dell'onda sonora. In basso a sinistra compaiono titolo, artista e album; in basso c'è la
-barra di avanzamento; in alto ora, data, nome del telefono e qualità audio.
-Se il telefono non invia il titolo, compare "In riproduzione dal …" oppure "In pausa".
+<img src="docs/img/tv-mosaico.jpg" alt="I 10 stili dello schermo TV" width="100%">
+
+Ogni stile **reagisce alla musica**: i colori pulsano coi bassi, le linee seguono l'onda sonora.
+In basso titolo, artista, album e avanzamento del brano; in alto ora, data, telefono e qualità audio.
+Se l'app del telefono non invia il titolo compare "In riproduzione dal …" oppure "In pausa".
+Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del Raspberry.
+
+<details>
+<summary><b>👀 Guarda i 10 stili uno per uno</b></summary>
+<br>
 
 | | |
 |---|---|
-| **Aurora boreale** — veli di luce che ondeggiano ![](docs/img/tv-aurora.jpg) | **Aurora notturna** — la stessa aurora, più tenue per la sera ![](docs/img/tv-notturna.jpg) |
-| **Nebulosa** — nubi cosmiche e stelle che brillano ![](docs/img/tv-nebulosa.jpg) | **Oceano** — onde blu e bolle che salgono ![](docs/img/tv-oceano.jpg) |
-| **Tramonto** — cielo caldo che sfuma ![](docs/img/tv-tramonto.jpg) | **Spettro classico** — le barre dell'equalizzatore, come nei vecchi stereo ![](docs/img/tv-spettro.jpg) |
-| **Anello sonoro** — un cerchio di barre che ruota ![](docs/img/tv-anello.jpg) | **Viaggio stellare** — stelle che corrono verso di te, più veloci coi bassi ![](docs/img/tv-stelle.jpg) |
-| **Brace** — fuoco lento e scintille che salgono ![](docs/img/tv-brace.jpg) | **Minimale** — solo una linea sottile sul nero ![](docs/img/tv-minimale.jpg) |
+| **Aurora boreale** — veli di luce che ondeggiano ![](docs/img/tv-aurora.jpg) | **Aurora notturna** — più tenue, per la sera ![](docs/img/tv-notturna.jpg) |
+| **Nebulosa** — nubi cosmiche e stelle che brillano ![](docs/img/tv-nebulosa.jpg) | **Oceano** — onde di luce e bolle che salgono ![](docs/img/tv-oceano.jpg) |
+| **Tramonto** — un sole caldo sull'orizzonte ![](docs/img/tv-tramonto.jpg) | **Spettro classico** — le barre dei vecchi stereo ![](docs/img/tv-spettro.jpg) |
+| **Anello sonoro** — un cerchio di barre che respira ![](docs/img/tv-anello.jpg) | **Viaggio stellare** — stelle che accelerano coi bassi ![](docs/img/tv-stelle.jpg) |
+| **Brace** — fuoco lento e scintille ![](docs/img/tv-brace.jpg) | **Minimale** — una linea sottile sul nero ![](docs/img/tv-minimale.jpg) |
+
+</details>
 
 ---
 
-## La pagina web
+## 🕹️ Il telecomando di tutto l'impianto
 
-Apri il browser e vai su **http://impianto51.local** (oppure sull'indirizzo IP del Raspberry,
-per esempio `http://192.168.1.50`). Funziona solo dalla rete di casa.
+Il Raspberry non si limita a suonare: attraverso l'**HDMI-CEC** parla direttamente con TV e ampli,
+e Home Assistant può usarlo come **telecomando universale** di tutto il soggiorno.
 
-![La pagina web sul computer](docs/img/web-desktop.png)
+<p align="center">
+<img src="docs/img/homeassistant-cec.jpg" alt="La pagina HDMI-CEC in Home Assistant" width="100%">
+</p>
 
-Cosa trovi, dall'alto in basso:
+| | Cosa puoi fare | Dove |
+|---|---|---|
+| 📺 | Accendere e spegnere la TV, portarla sull'impianto | Stato · Comandi |
+| 🔊 | Accendere e spegnere l'ampli, volume a cursore o a scatti, **muto** | Stato |
+| 🔀 | Scegliere **da dove suona l'audio**: Raspberry, TV tramite l'ampli, oppure solo gli altoparlanti della TV | Audio da |
+| ↩️ | **Riprendere l'ingresso** se qualcuno ha cambiato sorgente, **standby di tutto** con un tocco | Comandi |
+| 🎮 | Muoversi nei menu della TV: frecce, OK, Indietro, Home | Telecomando della TV |
+| 🧪 | Inviare **qualsiasi comando CEC** a mano, per esempio `45:44:41` (volume su allo Yamaha) | Comando libero |
+| 📜 | Vedere **dal vivo** i messaggi che passano nel cavo HDMI, tradotti in italiano (⬅ ricevuti, ➡ inviati) | Messaggi sul bus |
+| 🔎 | L'elenco degli apparecchi collegati con nome, indirizzo, marca e stato | Dispositivi collegati |
+| ⚡ | I tasti premuti sul **telecomando della TV** diventano eventi per le automazioni | Ultimo tasto |
 
-1. **Stato** — quale telefono è collegato, che brano suona, se ampli e TV sono accesi.
-   Pulsanti per spegnere tutto, spegnere solo la TV o scollegare il telefono, e il volume dell'ampli.
-2. **Alla connessione del telefono** — se la TV deve accendersi o restare spenta, e a che
-   volume deve partire l'ampli (consigliato 50–60).
-3. **Nuovi telefoni Bluetooth** — "Sempre accettati" (comodo) oppure "Solo su richiesta"
-   (più sicuro: l'impianto è invisibile ai vicini finché non premi "Accoppia nuovo telefono").
-4. **Schermo della TV** — i 10 stili qui sopra.
-5. **Equalizzatore** — vedi sotto.
-6. **Home Assistant** — indirizzo e credenziali del server MQTT (solo se usi Home Assistant).
+E tutto funziona anche **in automatico**, senza che tu tocchi niente:
+
+- dal freddo, se la TV non risponde al primo colpo, l'impianto **insiste per un minuto** finché si accende;
+- se l'ampli si spegne mentre ascolti, **lo riaccende** e ripristina volume e audio;
+- se accendi la TV e lei prova a "rubare" l'ingresso, **lo riprende** per riportarti sulla musica.
+
+---
+
+## 🏠 Home Assistant
+
+Se in casa usi [Home Assistant](https://www.home-assistant.io/), l'impianto compare **da solo**
+come dispositivo **"Impianto 5.1"** (serve l'integrazione MQTT con Mosquitto): basta inserire
+indirizzo, utente e password del server MQTT nella pagina web.
+
+<table>
+<tr>
+<td width="45%" valign="top">
+<img src="docs/img/homeassistant.png" alt="La sezione Impianto 5.1 nella plancia" width="100%">
+</td>
+<td valign="top">
+
+**Nella plancia di casa**, la sezione *Impianto 5.1* mostra cosa suona e da quale telefono,
+più i comandi di tutti i giorni. Il pulsante con l'icona HDMI in alto apre la
+**pagina HDMI-CEC** con il telecomando completo.
+
+**34 entità pronte all'uso:**
+
+- 📱 telefono connesso, nome, codec, brano
+- 🔊 ampli, volume, muto, volume iniziale
+- 📺 TV, TV alla connessione, stile dello schermo
+- 🎚️ equalizzatore (i tuoi preset compaiono da soli)
+- 🔀 audio da, ingresso attivo
+- 🕹️ 13 pulsanti: volume ±, tasti della TV, standby, riprendi ingresso…
+- 📜 ultimo messaggio CEC (con gli ultimi 20 come attributi), dispositivi
+- ⚡ evento *Tasto telecomando TV*
+- 🔐 nuovi telefoni, accoppia, scollega
+
+</td>
+</tr>
+</table>
+
+Il file [homeassistant-sezione.json](homeassistant-sezione.json) contiene la sezione della
+plancia (usa `button-card` e `card-mod`, installabili da HACS o dal Marketplace).
+
+**Idee per le automazioni**
+
+- 🌅 *Buongiorno*: alle 7:30, se il telefono è collegato, equalizzatore "Musica" e volume 45.
+- 🌙 *Dopo le 22*: equalizzatore "Notte" e schermo "Aurora notturna".
+- 🎬 *Serata film*: con un pulsante, "Audio da: TV tramite Yamaha" e volume 55.
+- 🔴 *Tasto rosso del telecomando TV*: abbassa le luci del soggiorno.
+- 🚪 *Esco di casa*: "Standby di tutto".
+
+---
+
+## 🌐 La pagina web
+
+Apri il browser su **http://impianto51.local** (o sull'indirizzo IP del Raspberry). Funziona solo dalla rete di casa.
+
+<table>
+<tr>
+<td width="68%"><img src="docs/img/web-desktop.png" alt="La pagina web sul computer"></td>
+<td width="32%"><img src="docs/img/web-telefono.png" alt="La pagina web sul telefono"></td>
+</tr>
+</table>
+
+1. **Stato**: quale telefono è collegato, cosa suona, ampli e TV; pulsanti e volume.
+2. **Alla connessione del telefono**: TV accesa o spenta, volume di partenza (consigliato 50–60).
+3. **Nuovi telefoni Bluetooth**: "Sempre accettati" (comodo) o "Solo su richiesta" (invisibile ai vicini).
+4. **Schermo della TV**: i 10 stili.
+5. **Equalizzatore**: vedi sotto.
+6. **Home Assistant**: indirizzo e credenziali del server MQTT.
 
 Ogni modifica si salva da sola e si sente subito.
 
-<img src="docs/img/web-telefono.png" alt="La pagina web sul telefono" width="320">
+### 🎚️ L'equalizzatore, spiegato semplice
 
-### L'equalizzatore, spiegato semplice
+L'equalizzatore **dà più o meno forza a certe "zone" del suono**: i bassi a sinistra del grafico,
+le voci al centro, gli alti brillanti a destra.
 
-L'equalizzatore serve a **dare più o meno forza a certe "zone" del suono**: i bassi (a sinistra
-del grafico), le voci (al centro), gli alti brillanti (a destra).
-
-- **Trascina un pallino** in su per rinforzare quella zona, in giù per attenuarla.
-- **Rotella del mouse** (o due dita sul telefono) sopra un pallino: allarga o stringe la zona.
-- **+ Aggiungi banda** per un pallino in più, la **X** per toglierlo, **Azzera** per ripartire da piatto.
+- **Trascina un pallino** in su per rinforzare, in giù per attenuare.
+- **Rotella del mouse** o **due dita** sopra un pallino: allarga o stringe la zona.
+- **+ Aggiungi banda**, la **X** per toglierla, **Azzera** per ripartire.
 - **Salva come…** per conservare la tua regolazione con un nome.
 
-Il volume generale viene abbassato in automatico quanto serve per non distorcere mai
-(la scritta "preamp" ti dice di quanto). Dietro c'è
-[CamillaDSP](https://github.com/HEnquist/camilladsp), un motore audio professionale che lavora a
-64 bit: anche con molte bande il suono resta pulito.
+Il volume viene abbassato in automatico quanto basta per **non distorcere mai** (lo dice la
+scritta "preamp"). Dietro c'è [CamillaDSP](https://github.com/HEnquist/camilladsp), un motore audio
+professionale a 64 bit.
 
 ---
 
-## Home Assistant
+## ⚙️ Come funziona dentro
 
-Se in casa usi [Home Assistant](https://www.home-assistant.io/), l'impianto compare **da solo**
-come dispositivo "Impianto 5.1" (serve l'integrazione MQTT con Mosquitto). Basta inserire
-indirizzo, utente e password del server MQTT nella pagina web.
+```mermaid
+flowchart LR
+    T["📱 Telefono"] -- Bluetooth --> B["bluealsa"]
+    B --> C["🎚️ CamillaDSP<br>equalizzatore"]
+    C --> V["📊 analizzatore"]
+    V --> H["HDMI"]
+    V -.-> D["🌌 impianto-display<br>animazioni"]
+    D --> H
+    H --> A["🔊 Ampli 5.1"]
+    A --> TV["📺 TV"]
+    CEC["🕹️ cec-autoon + cec-bus<br>HDMI-CEC"] <-.-> A
+    CEC <-.-> TV
+    W["🌐 impianto-web<br>pagina + MQTT"] --> CEC
+    W <--> HA["🏠 Home Assistant"]
+```
 
-<img src="docs/img/homeassistant.png" alt="La sezione Impianto 5.1 nella plancia di Home Assistant" width="390">
-
-Cosa ottieni:
-
-| Entità | A cosa serve |
+| File | Ruolo |
 |---|---|
-| Telefono connesso | sì/no, utile per le automazioni ("quando arrivo a casa e mi collego, abbassa le luci") |
-| Telefono, Codec, Brano | chi è collegato e cosa sta suonando |
-| Ampli | interruttore acceso/spento |
-| Volume ampli | cursore del volume |
-| Equalizzatore | scegli il preset |
-| Schermo TV | scegli lo stile dell'animazione |
-| TV alla connessione | accesa o spenta quando ti colleghi |
-| Volume alla connessione | volume di partenza |
-| Nuovi telefoni | sempre accettati / solo su richiesta |
-| Scollega telefono, Accoppia nuovo telefono | pulsanti |
-
-### La pagina HDMI-CEC
-
-HDMI-CEC è il "linguaggio" con cui TV, ampli e Raspberry si parlano attraverso il cavo HDMI
-(è quello che permette a un telecomando di accendere tutto). Dalla sezione Impianto 5.1, il
-pulsante con l'icona HDMI apre una pagina dedicata con **tutti i comandi** e **tutto quello che passa sul cavo**:
-
-| Gruppo | Cosa c'è |
-|---|---|
-| Stato | TV accesa/spenta, ampli acceso/spento, muto, chi ha l'ingresso attivo, volume |
-| Audio da | **Raspberry**, **TV tramite Yamaha** (l'audio della TV esce dall'ampli) oppure **Altoparlanti TV** (ampli escluso) |
-| Comandi | Volume +/−, Mostra impianto sulla TV, Riprendi ingresso, Standby di tutto, Rileggi dispositivi |
-| Telecomando della TV | frecce, OK, Indietro, Home inviati alla TV (dipende dalla TV se li accetta) |
-| Comando libero | per esperti: un comando CEC in esadecimale, per esempio `45:44:41` (tasto volume su allo Yamaha) |
-| Messaggi sul bus | gli ultimi 20 messaggi in ingresso (⬅) e in uscita (➡), tradotti in italiano |
-| Dispositivi collegati | nome, indirizzo HDMI, marca e stato di ogni apparecchio |
-| Ultimo tasto del telecomando TV | i tasti premuti sul telecomando della TV quando mostra l'impianto: utili nelle automazioni |
-
-**Il telecomando della TV comanda il telefono:** quando la TV mostra l'impianto, i tasti
-▶ ⏸ ⏹ ⏭ ⏮ del telecomando della TV mettono in pausa, riprendono o cambiano brano sul telefono.
-
-Il file [homeassistant-sezione.json](homeassistant-sezione.json) contiene la sezione della
-plancia mostrata sopra (usa le card `button-card` e `card-mod`, installabili da HACS).
+| `raspberry/bt-agent.py` | accoppiamento Bluetooth senza codice, modalità "solo su richiesta" |
+| `raspberry/cec-autoon.sh` | l'unico programma che parla con ampli e TV via HDMI-CEC: accensioni, volume, ingressi, comandi |
+| `raspberry/cec-bus.py` | ascolta il cavo HDMI: registro dei messaggi, dispositivi, tasti del telecomando TV → telefono (`--selftest`) |
+| `raspberry/impianto-display.py` | le animazioni sulla TV (`--style nome` per provarne uno, `--selftest`) |
+| `raspberry/impianto-web.py` | pagina web sulla porta 80 e ponte MQTT verso Home Assistant (`--selftest`) |
+| `raspberry/web/index.html` | la pagina web |
+| `raspberry/asound.conf` | il percorso dell'audio (ALSA) |
+| `raspberry/nftables.conf` | firewall: SSH e pagina web solo dalla rete di casa |
+| `raspberry/systemd/` | i servizi che partono all'accensione |
 
 ---
 
-## Cosa serve
+## 🛒 Cosa serve
 
-- **Raspberry Pi 3** (o più recente) con alimentatore e scheda microSD da 16 GB
-- Cavo **HDMI** dal Raspberry all'**ingresso HDMI dell'ampli**
-- Ampli e TV con **HDMI-CEC** attivo (Yamaha lo chiama "Controllo HDMI", Philips "EasyLink",
-  Samsung "Anynet+", LG "SimpLink", Sony "Bravia Sync")
-- Rete Wi-Fi di casa
+- **Raspberry Pi 3** (o più recente) con un **buon alimentatore** (5,1 V 2,5 A) e una microSD da 16 GB
+- Un cavo **HDMI** dal Raspberry a un **ingresso HDMI dell'ampli**
+- Ampli e TV con **HDMI-CEC** attivo: Yamaha lo chiama "Controllo HDMI", Philips "EasyLink",
+  Samsung "Anynet+", LG "SimpLink", Sony "Bravia Sync"
+- La rete Wi-Fi di casa
 
----
-
-## Installazione (per chi ha un po' di dimestichezza)
+<details>
+<summary><b>🔧 Installazione passo passo (per chi ha un po' di dimestichezza)</b></summary>
+<br>
 
 Partendo da **Raspberry Pi OS Lite 64 bit** (Debian 13 "trixie"), con SSH attivo.
 
@@ -195,44 +323,35 @@ sudo systemctl enable --now nftables camilladsp bluealsa bluealsa-aplay \
 
 In `systemd/impianto-display.service` cambia `User=pi` col tuo utente.
 
-### Come funziona dentro
+</details>
 
-```
-Telefono ──Bluetooth──▶ bluealsa ──▶ CamillaDSP (equalizzatore) ──▶ analizzatore ──▶ HDMI ──▶ Ampli 5.1 ──▶ TV
-                                                                          │
-                                                                          └──▶ animazione sulla TV
-cec-autoon.sh  ── accende/spegne ampli e TV via HDMI-CEC, tiene acceso l'ampli, regola il volume
-cec-bus.py     ── ascolta i messaggi HDMI-CEC, tasti del telecomando TV → telefono
-bt-agent.py    ── accetta i telefoni, gestisce "Solo su richiesta"
-impianto-web.py── pagina web + ponte MQTT verso Home Assistant
-impianto-display.py ── i 10 stili animati (pygame, accelerazione grafica)
-```
+---
 
-| File | Ruolo |
-|---|---|
-| `raspberry/bt-agent.py` | accoppiamento Bluetooth senza codice, modalità "solo su richiesta" |
-| `raspberry/cec-autoon.sh` | unico programma che parla con ampli e TV via HDMI-CEC |
-| `raspberry/cec-bus.py` | registro dei messaggi CEC, elenco dispositivi, tasti del telecomando TV (`--selftest`) |
-| `raspberry/impianto-display.py` | animazioni sulla TV (`--style nome` per provarne uno, `--selftest`) |
-| `raspberry/impianto-web.py` | pagina web sulla porta 80 e MQTT (`--selftest`) |
-| `raspberry/web/index.html` | la pagina web |
-| `raspberry/asound.conf` | percorso dell'audio (ALSA) |
-| `raspberry/nftables.conf` | firewall: SSH e pagina web solo dalla rete di casa |
-| `raspberry/systemd/` | i servizi che partono all'accensione |
+## 🔒 Sicurezza
 
-### Sicurezza
+- 🧱 Pagina web e SSH rispondono **solo alla rete di casa** (firewall).
+- 👤 La pagina web gira con un utente senza privilegi, in un ambiente isolato.
+- 🔑 La password MQTT resta sul Raspberry e non viene mai mostrata.
+- 🧪 I comandi CEC liberi accettano solo il formato esadecimale: niente comandi strani.
+- 👻 Con "Solo su richiesta" l'impianto è invisibile ai vicini via Bluetooth.
+- 🔄 Aggiornamenti di sicurezza automatici e watchdog che riavvia il Raspberry se si blocca.
 
-- La pagina web e SSH rispondono **solo alla rete di casa** (firewall).
-- La pagina web gira con un utente senza privilegi e in un ambiente isolato.
-- La password MQTT è salvata solo sul Raspberry e non viene mai mostrata nella pagina.
-- Con "Solo su richiesta" l'impianto non è visibile ai vicini via Bluetooth.
-- Aggiornamenti di sicurezza automatici e watchdog che riavvia il Raspberry se si blocca.
+---
 
-### Problemi comuni
+## 🩺 Problemi comuni
 
 | Problema | Soluzione |
 |---|---|
-| La TV resta nera | Controlla che sia sull'ingresso HDMI dell'ampli. Alcune TV si svegliano lente: riprova a ricollegarti. |
-| Non compare il titolo | Dipende dall'app/telefono: alcune app non inviano titolo e artista via Bluetooth. |
+| La TV resta nera | Premi **Mostra impianto** nella pagina HDMI-CEC. Controlla che la TV sia sull'ingresso dell'ampli: alcune TV dal freddo sono lente, l'impianto riprova per un minuto. |
+| Non compare il titolo | Dipende dall'app e dal telefono: alcune non inviano titolo e artista via Bluetooth. |
 | L'ampli non si accende | Attiva HDMI-CEC ("Controllo HDMI") nel menu dell'ampli. |
-| Non trovo "Impianto-5.1" nel Bluetooth | Probabilmente è su "Solo su richiesta": premi "Accoppia nuovo telefono". |
+| Non trovo "Impianto-5.1" nel Bluetooth | Probabilmente è su "Solo su richiesta": premi **Accoppia nuovo telefono**. |
+| I tasti del telecomando TV non fanno nulla | Non tutte le TV inoltrano i tasti via CEC: guarda in "Messaggi sul bus" se arrivano. |
+| Il Raspberry si riavvia o fa scatti | Spesso è l'alimentatore: usane uno ufficiale da 2,5 A. |
+
+<div align="center">
+<br>
+
+**Fatto con ❤️, un Raspberry Pi e un vecchio ampli che meritava una seconda vita.**
+
+</div>
