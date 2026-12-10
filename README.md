@@ -35,7 +35,7 @@ Ti colleghi via Bluetooth a **Impianto-5.1**. L'ampli si accende da solo, si por
 <td width="33%" valign="top">
 
 ### 🌌 La TV si accende e danza
-Dieci animazioni rilassanti che **si muovono a ritmo di musica**, con titolo, artista, ora e barra di avanzamento del brano.
+Undici animazioni rilassanti che **si muovono a ritmo di musica**, con titolo, artista, ora e barra di avanzamento del brano.
 
 </td>
 <td width="33%" valign="top">
@@ -99,6 +99,9 @@ circa 40 €) collegato all'ampli con **un solo cavo HDMI**. Da lì il Raspberry
 | 🌙 **Spegnere la TV e continuare ad ascoltare** | Spegni la TV col suo telecomando: l'ampli resta acceso. Se si spegnesse, l'impianto lo riaccende finché il telefono è collegato. |
 | 📺 **Accendere la TV mentre ascolti** | Accendila col suo telecomando: anche se all'avvio passa ai canali, entro pochi secondi l'impianto riporta TV e ampli sulla musica. |
 | 🎨 **Cambiare l'animazione** | Dal divano: **frecce ◀ ▶ del telecomando della TV**, il nome dello stile compare a schermo. Oppure pagina web o Home Assistant → **Schermo TV**. |
+| 📋 **Aprire il menu sulla TV** | Premi **OK** sul telecomando della TV (vedi sotto). |
+| ⏯️ **Pausa o brano successivo dal divano** | Premi **SU** sul telecomando della TV: compare il lettore «« ▶ »». |
+| 😴 **Addormentarti con la musica** | Menu → **Timer di spegnimento**: 15, 30, 60 o 90 minuti e poi si spegne tutto. |
 | 🎚️ **Regolare il suono** | Pagina web → **Equalizzatore**: preset Piatto, Musica, Notte o il tuo. |
 | 🔐 **Collegare un telefono nuovo** | Con "Sempre accettati" basta collegarsi. Con "Solo su richiesta" premi prima **Accoppia nuovo telefono**: hai 3 minuti. |
 
@@ -107,17 +110,23 @@ circa 40 €) collegato all'ampli con **un solo cavo HDMI**. Da lì il Raspberry
 
 ---
 
-## 🌌 Lo schermo della TV: 10 stili
+## 🌌 Lo schermo della TV: 11 stili
 
 <img src="docs/img/tv-mosaico.jpg" alt="I 10 stili dello schermo TV" width="100%">
 
-Ogni stile **reagisce alla musica**: i colori pulsano coi bassi, le linee seguono l'onda sonora.
+Ogni stile **reagisce alla musica**: i colori pulsano coi bassi, le linee seguono l'onda sonora e ogni
+**colpo di cassa** dà una spinta all'animazione. Un guadagno automatico le fa muovere bene anche a volume basso.
+
+**Nuovo: Respiro** 🧘, uno stile yoga ispirato al filo che segue il mouse su un sito di yoga:
+cinque fili color terracotta, zafferano, salvia, rosa e lavanda
+che si inseguono lasciando una scia, un alone al centro che respira lentamente (un respiro ogni 10 secondi)
+e cerchi che si allargano come onde sull'acqua a ogni colpo della musica.
 In basso titolo, artista, album e avanzamento del brano; in alto ora, data, telefono e qualità audio.
 Se l'app del telefono non invia il titolo compare "In riproduzione dal …" oppure "In pausa".
 Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del Raspberry.
 
 <details>
-<summary><b>👀 Guarda i 10 stili uno per uno</b></summary>
+<summary><b>👀 Guarda gli stili uno per uno</b></summary>
 <br>
 
 | | |
@@ -126,9 +135,26 @@ Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del 
 | **Nebulosa** — nubi cosmiche e stelle che brillano ![](docs/img/tv-nebulosa.jpg) | **Oceano** — onde di luce e bolle che salgono ![](docs/img/tv-oceano.jpg) |
 | **Tramonto** — un sole caldo sull'orizzonte ![](docs/img/tv-tramonto.jpg) | **Spettro classico** — le barre dei vecchi stereo ![](docs/img/tv-spettro.jpg) |
 | **Anello sonoro** — un cerchio di barre che respira ![](docs/img/tv-anello.jpg) | **Viaggio stellare** — stelle che accelerano coi bassi ![](docs/img/tv-stelle.jpg) |
-| **Brace** — fuoco lento e scintille ![](docs/img/tv-brace.jpg) | **Minimale** — una linea sottile sul nero ![](docs/img/tv-minimale.jpg) |
+| **Brace** — fuoco lento e scintille ![](docs/img/tv-brace.jpg) | **Minimale** — una linea luminosa che danza sul nero ![](docs/img/tv-minimale.jpg) |
 
 </details>
+
+### 📋 Il menu sulla TV, col telecomando della TV
+
+Il telecomando della TV comanda anche l'impianto: la TV inoltra i tasti al Raspberry attraverso l'HDMI-CEC.
+
+| Tasto | Cosa fa |
+|---|---|
+| **◀ ▶** | stile precedente o successivo, il nome compare per 3 secondi |
+| **OK** | apre il menu: **Stile schermo**, **Equalizzatore**, **Timer di spegnimento**, **Luminosità animazione** (normale, attenuata, solo testo), **Informazioni** (indirizzo della pagina web, segnale Wi-Fi, temperatura) e **Chiudi** |
+| **▲ ▼** nel menu | scegli la riga; **◀ ▶** cambiano il valore, che si applica subito |
+| **SU** | apre il lettore del telefono: **«« brano precedente**, **▶ / ❚❚ play e pausa**, **»» brano successivo**; scegli con ◀ ▶ e premi OK |
+
+Menu e lettore si chiudono da soli dopo 10 secondi senza tasti. Ogni scelta si vede subito anche nella
+pagina web e in Home Assistant.
+
+> Non tutte le TV inoltrano tutti i tasti: la Philips manda OK e le frecce, ma non Indietro né Play/Pausa.
+> Per questo il lettore è nel pannello del tasto SU.
 
 ---
 
@@ -178,14 +204,14 @@ indirizzo, utente e password del server MQTT nella pagina web.
 più i comandi di tutti i giorni. Il pulsante con l'icona HDMI in alto apre la
 **pagina HDMI-CEC** con il telecomando completo.
 
-**34 entità pronte all'uso:**
+**40 entità pronte all'uso:**
 
 - 📱 telefono connesso, nome, codec, brano
 - 🔊 ampli, volume, muto, volume iniziale
-- 📺 TV, TV alla connessione, stile dello schermo
+- 📺 TV, TV alla connessione, stile e luminosità dello schermo, timer di spegnimento
 - 🎚️ equalizzatore (i tuoi preset compaiono da soli)
 - 🔀 audio da, ingresso attivo
-- 🕹️ 13 pulsanti: volume ±, tasti della TV, standby, riprendi ingresso…
+- 🕹️ 17 pulsanti: volume ±, play, pausa, brano precedente e successivo, tasti della TV, standby…
 - 📜 ultimo messaggio CEC (con gli ultimi 20 come attributi), dispositivi
 - ⚡ evento *Tasto telecomando TV*
 - 🔐 nuovi telefoni, accoppia, scollega
@@ -221,7 +247,7 @@ Apri il browser su **http://impianto51.local** (o sull'indirizzo IP del Raspberr
 1. **Stato**: quale telefono è collegato, cosa suona, ampli e TV; pulsanti e volume.
 2. **Alla connessione del telefono**: TV accesa o spenta, volume di partenza (consigliato 50–60).
 3. **Nuovi telefoni Bluetooth**: "Sempre accettati" (comodo) o "Solo su richiesta" (invisibile ai vicini).
-4. **Schermo della TV**: i 10 stili.
+4. **Schermo della TV**: gli 11 stili.
 5. **Equalizzatore**: vedi sotto.
 6. **Home Assistant**: indirizzo e credenziali del server MQTT.
 

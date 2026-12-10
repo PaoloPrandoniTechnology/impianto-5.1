@@ -23,7 +23,7 @@ WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web', 'index.htm
 FS = 44100
 TV_STYLES = {'aurora': 'Aurora boreale', 'notturna': 'Aurora notturna', 'nebulosa': 'Nebulosa', 'oceano': 'Oceano',
              'tramonto': 'Tramonto', 'spettro': 'Spettro classico', 'anello': 'Anello sonoro', 'stelle': 'Viaggio stellare',
-             'brace': 'Brace', 'minimale': 'Minimale'}   # stessi id di impianto-display.py
+             'brace': 'Brace', 'minimale': 'Minimale', 'respiro': 'Respiro'}   # stessi id di impianto-display.py
 DISPLAY = '/etc/impianto/display.json'   # leggibile dallo schermo (config.json no: contiene la password MQTT)
 PAIR_WINDOW = 180
 MAX_BODY = 64 * 1024
@@ -41,7 +41,12 @@ BUTTONS = {'vol_su': ('Volume +', 'volume up', 'mdi:volume-plus'), 'vol_giu': ('
            'riprendi': ('Riprendi ingresso', 'reclaim', 'mdi:import'),
            'standby_tutto': ('Standby di tutto', 'standby', 'mdi:power-sleep'),
            'rileggi': ('Rileggi dispositivi CEC', 'scan', 'mdi:refresh'),
+           'brano_prec': ('Brano precedente', 'player prev', 'mdi:skip-previous'),
+           'play': ('Play', 'player play', 'mdi:play'), 'pausa': ('Pausa', 'player pause', 'mdi:pause'),
+           'brano_succ': ('Brano successivo', 'player next', 'mdi:skip-next'),
            **{f'tasto_{k.replace("-", "_")}': (f'TV tasto {n}', f'tvkey {k}', 'mdi:remote-tv') for k, n in TV_KEYS.items()}}
+TV_BRIGHT = {'normale': 'Normale', 'attenuata': 'Attenuata', 'testo': 'Solo testo'}   # luminosità dell'animazione
+SLEEP = {0: 'Nessuno', 15: '15 minuti', 30: '30 minuti', 60: '1 ora', 90: '1 ora e mezza'}   # timer di spegnimento
 RAW = __import__('re').compile(r'[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){1,15}')
 
 DEFAULTS = {
@@ -50,6 +55,7 @@ DEFAULTS = {
     'tv_mode': 'on',          # on: TV accesa alla connessione; off: spenta (resta solo l'ampli)
     'vol_bt': 60,             # volume Yamaha (scala CEC 0-100) alla connessione
     'tv_style': 'aurora',     # stile dello schermo TV
+    'tv_bright': 'normale',   # luminosità dell'animazione (TV_BRIGHT)
     'eq': {
         'preset': 'Piatto',
         'presets': {
@@ -95,7 +101,7 @@ def save_conf(c):
     os.chmod(tmp, 0o600)                                # contiene la password MQTT
     os.replace(tmp, CONF)
     with open(DISPLAY + '.tmp', 'w') as f:
-        json.dump({'tv_style': c['tv_style'], 'eq': c['eq']['preset']}, f)
+        json.dump({'tv_style': c['tv_style'], 'tv_bright': c['tv_bright'], 'eq': c['eq']['preset'], 'eq_list': list(c['eq']['presets'])}, f)
     os.chmod(DISPLAY + '.tmp', 0o644)
     os.replace(DISPLAY + '.tmp', DISPLAY)
 
@@ -114,6 +120,7 @@ def validate(c):
     c['bt_pairing'] = 'window' if c.get('bt_pairing') == 'window' else 'always'
     c['pair_until'] = float(c.get('pair_until') or 0)
     c['tv_style'] = c.get('tv_style') if c.get('tv_style') in TV_STYLES else 'aurora'
+    c['tv_bright'] = c.get('tv_bright') if c.get('tv_bright') in TV_BRIGHT else 'normale'
     c['vol_bt'] = int(min(max(int(c.get('vol_bt', 60)), 0), 100))
     presets = {str(k)[:40]: [clean_band(b) for b in v][:20] for k, v in c['eq']['presets'].items()} or {'Piatto': []}
     c['eq']['presets'] = presets
@@ -263,7 +270,7 @@ def send_cmd(cmd):
         open_pairing()
         return True
     allowed = {'amp on', 'amp off', 'tv on', 'tv off', 'tv show', 'disconnect', 'mute on', 'mute off', 'volume up',
-               'volume down', 'reclaim', 'standby', 'scan'} | {f'audio {a}' for a in AUDIO_FROM} | {f'tvkey {k}' for k in TV_KEYS}
+               'volume down', 'reclaim', 'standby', 'scan'} | {f'audio {a}' for a in AUDIO_FROM}         | {f'player {p}' for p in ('play', 'pause', 'next', 'prev')} | {f'sleep {m}' for m in SLEEP} | {f'tvkey {k}' for k in TV_KEYS}
     parts = cmd.split()
     if cmd in allowed or (len(parts) == 2 and parts[0] == 'volume' and parts[1].isdigit() and int(parts[1]) <= 100) \
             or (len(parts) == 2 and parts[0] == 'raw' and RAW.fullmatch(parts[1])):
@@ -348,6 +355,10 @@ class Mqtt:
             ('select', 'modalita_tv'): {'name': 'TV alla connessione', 'value_template': '{{ value_json.tv_mode }}',
                                         'options': ['Accesa', 'Spenta'], 'command_topic': f'{b}/cmd/tv_mode',
                                         'entity_category': 'config', 'icon': 'mdi:television'},
+            ('select', 'luminosita_tv'): {'name': 'Luminosità schermo TV', 'value_template': '{{ value_json.tv_bright }}',
+                                          'options': list(TV_BRIGHT.values()), 'command_topic': f'{b}/cmd/tv_bright', 'icon': 'mdi:brightness-6'},
+            ('select', 'timer'): {'name': 'Timer di spegnimento', 'value_template': '{{ value_json.sleep }}',
+                                  'options': list(SLEEP.values()), 'command_topic': f'{b}/cmd/timer', 'icon': 'mdi:timer-sand'},
             ('select', 'equalizzatore'): {'name': 'Equalizzatore', 'value_template': '{{ value_json.preset }}',
                                           'options': list(c['eq']['presets']), 'command_topic': f'{b}/cmd/preset', 'icon': 'mdi:equalizer'},
             ('button', 'accoppia'): {'name': 'Accoppia nuovo telefono', 'command_topic': f'{b}/cmd/pair', 'icon': 'mdi:bluetooth-connect'},
@@ -403,6 +414,8 @@ class Mqtt:
             send_cmd('mute on' if p == 'ON' else 'mute off')
         elif what == 'audio_da':
             send_cmd(next((f'audio {k}' for k, n in AUDIO_FROM.items() if n == p), ''))
+        elif what == 'timer':
+            send_cmd(next((f'sleep {m}' for m, n in SLEEP.items() if n == p), ''))
         elif what == 'raw':
             if send_cmd(f'raw {p}'):
                 self.raw_last = p                        # la casella mostra l'ultimo comando inviato
@@ -414,7 +427,7 @@ class Mqtt:
             send_cmd('disconnect')
         elif what == 'pair':
             open_pairing()
-        elif what in ('vol_bt', 'tv_mode', 'preset', 'tv_style', 'bt_pairing'):
+        elif what in ('vol_bt', 'tv_mode', 'preset', 'tv_style', 'tv_bright', 'bt_pairing'):
             with lock:
                 c = load_conf()
                 if what == 'vol_bt':
@@ -423,6 +436,8 @@ class Mqtt:
                     c['bt_pairing'] = 'window' if p == 'Solo su richiesta' else 'always'
                 elif what == 'tv_style':
                     c['tv_style'] = next((sid for sid, n in TV_STYLES.items() if n == p), c['tv_style'])
+                elif what == 'tv_bright':
+                    c['tv_bright'] = next((k for k, n in TV_BRIGHT.items() if n == p), c['tv_bright'])
                 elif what == 'tv_mode':
                     c['tv_mode'] = 'off' if p == 'Spenta' else 'on'
                 elif p in c['eq']['presets']:
@@ -441,7 +456,8 @@ class Mqtt:
         out = {'connected': 'ON' if s['connected'] else 'OFF', 'device': s['device'] or 'nessuno',
                'codec': s['codec'] or '-', 'track': track or '-', 'amp': 'ON' if s.get('amp') == 'on' else 'OFF',
                'volume': s.get('volume'), 'vol_bt': c['vol_bt'], 'tv_mode': 'Spenta' if c['tv_mode'] == 'off' else 'Accesa',
-               'preset': c['eq']['preset'], 'tv_style': TV_STYLES[c['tv_style']],
+               'preset': c['eq']['preset'], 'tv_style': TV_STYLES[c['tv_style']], 'tv_bright': TV_BRIGHT[c['tv_bright']],
+               'sleep': SLEEP.get(s.get('sleep_set', 0), SLEEP[0]),
                'bt_pairing': 'Solo su richiesta' if c['bt_pairing'] == 'window' else 'Sempre accettati',
                'tv_on': 'ON' if s.get('tv') == 'on' else 'OFF', 'mute': 'ON' if s.get('mute') == 'on' else 'OFF',
                'audio_from': audio_from(s), 'active': s['cec'].get('active') or '-', 'raw_last': self.raw_last}
@@ -549,12 +565,13 @@ def selftest():
     assert c['vol_bt'] == 100 and c['tv_mode'] == 'on' and c['eq']['preset'] == 'A'
     assert c['eq']['presets']['A'][0] == {'type': 'Peaking', 'freq': 20000.0, 'gain': 0.0, 'q': 1.0}
     assert validate(merge(DEFAULTS, {'tv_style': 'boh'}))['tv_style'] == 'aurora'
+    assert validate(merge(DEFAULTS, {'tv_bright': 'x'}))['tv_bright'] == 'normale'
     c = validate(merge(DEFAULTS, {'bt_pairing': 'x', 'pair_until': None}))
     assert c['bt_pairing'] == 'always' and c['pair_until'] == 0.0
     assert RAW.fullmatch('45:44:41') and not RAW.fullmatch('45') and not RAW.fullmatch('45:44;rm')
     assert audio_from({'sys_audio': 'off', 'cec': {}}) == 'Altoparlanti TV'
     assert audio_from({'sys_audio': 'on', 'cec': {'active': 'Yamaha'}}) == 'Raspberry'
-    assert all(v[1].split()[0] in ('volume', 'tv', 'reclaim', 'standby', 'scan', 'tvkey') for v in BUTTONS.values())
+    assert all(v[1].split()[0] in ('volume', 'tv', 'reclaim', 'standby', 'scan', 'tvkey', 'player') for v in BUTTONS.values())
     print('selftest ok')
 
 

@@ -120,8 +120,9 @@ write_state() {
 	v=$(grep -o 'aud-vol-status: [0-9]*' <<<"$a" | grep -o '[0-9]*$')
 	m=$(grep -o 'aud-mute-status: [a-z]*' <<<"$a" | cut -d' ' -f2)
 	s=$(cec --to 5 --give-system-audio-mode-status | grep -o 'sys-aud-status: [a-z]*' | cut -d' ' -f2)
-	printf '{"amp":"%s","volume":%s,"mute":"%s","sys_audio":"%s","tv":"%s","ts":%s}\n' \
-		"${p:-unknown}" "${v:-null}" "${m:-unknown}" "${s:-unknown}" "$(tvpower)" "$(date +%s)" > "$STATE.tmp" \
+	local left=0; [ $sleep_until -gt 0 ] && left=$((sleep_until - SECONDS))
+	printf '{"amp":"%s","volume":%s,"mute":"%s","sys_audio":"%s","tv":"%s","sleep_set":%s,"sleep_left":%s,"ts":%s}\n' \
+		"${p:-unknown}" "${v:-null}" "${m:-unknown}" "${s:-unknown}" "$(tvpower)" "$sleep_set" "$left" "$(date +%s)" > "$STATE.tmp" \
 		&& mv "$STATE.tmp" "$STATE"
 }
 
@@ -148,6 +149,13 @@ run_cmds() {
 			            cec --to 15 --standby >/dev/null; all_off comando-standby; prev="" ;;
 			scan)       scan ;;
 			raw)        raw "$a" ;;
+			player)     case "$a" in play) m=Play ;; pause) m=Pause ;; next) m=Next ;; prev) m=Previous ;; *) continue ;; esac
+			            for mac in $(bluetoothctl devices Connected | awk '{print $2}'); do   # comandi AVRCP al telefono
+			              busctl --system call org.bluez "/org/bluez/hci0/dev_${mac//:/_}" org.bluez.MediaControl1 $m >/dev/null 2>&1
+			            done; log "comando lettore: $a" ;;
+			sleep)      [[ "$a" =~ ^[0-9]+$ ]] && [ "$a" -le 240 ] || continue   # timer di spegnimento in minuti, 0 = nessuno
+			            sleep_set=$a; sleep_until=0; [ "$a" -gt 0 ] && sleep_until=$((SECONDS + a * 60))
+			            log "timer di spegnimento: $a min" ;;
 			disconnect) bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null
 			            log "comando: telefono scollegato" ;;
 		esac
@@ -172,11 +180,17 @@ log "avvio servizio"
 # ascolto continuo del bus (stdbuf: senza, cec-ctl in una pipe consegna le righe a blocchi)
 ( while true; do stdbuf -oL cec-ctl -d /dev/cec0 -M 2>/dev/null | python3 /opt/impianto/cec-bus.py; sleep 2; done ) &
 scan &
-prev=""; tv_prev=on; n=0; wake_until=0; reclaim_until=0
-while sleep 2; do
+prev=""; tv_prev=on; n=0; t=0; wake_until=0; reclaim_until=0; sleep_set=0; sleep_until=0
+while sleep 0.5; do
+	run_cmds                                       # comandi (menu sulla TV, pagina, Home Assistant) ogni mezzo secondo
+	t=$((t + 1)); [ $((t % 4)) = 0 ] || continue   # tutto il resto ogni 2 s
 	n=$((n + 1))
-	run_cmds
 	now=$(bluetoothctl devices Connected 2>/dev/null)
+	if [ $sleep_until -gt 0 ] && [ $SECONDS -ge $sleep_until ]; then
+		log "timer di spegnimento scaduto"
+		bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null
+		now=""                                     # così sotto scatta lo spegnimento di ampli e TV
+	fi
 	if [ -n "$now" ] && [ -z "$prev" ]; then
 		amp_on bluetooth-connesso
 		set_volume "$(vol_bt)"
@@ -186,7 +200,7 @@ while sleep 2; do
 	elif [ -z "$now" ] && [ -n "$prev" ]; then
 		sleep $GRACE
 		now=$(bluetoothctl devices Connected 2>/dev/null)
-		[ -z "$now" ] && all_off bluetooth-disconnesso
+		[ -z "$now" ] && { all_off bluetooth-disconnesso; sleep_set=0; sleep_until=0; }
 		write_state
 	fi
 	[ $((n % 5)) = 0 ] && write_state   # ogni ~10 s per pagina web e Home Assistant
