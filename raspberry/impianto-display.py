@@ -855,6 +855,8 @@ def run(bench=0, forced_style=None):
 
         # --- menu (OK) e lettore (SU) del telecomando TV
         if remote.mode:
+            ren.draw_color = (0, 0, 0, 120)                  # velo: il pannello si legge sopra le scritte del brano
+            ren.fill_rect((0, 0, SW, SH))
             if remote.mode == 'menu':
                 vals = {'style': STYLES[style_id][0], 'eq': eq_name or '-',
                         'sleep': ('no' if not sleep_set else '%d min' % sleep_set),
@@ -867,7 +869,7 @@ def run(bench=0, forced_style=None):
                 extra = (len(info_lines) * 44 + 20) * k if remote.info else 0
                 h = 130 * k + rows_h * len(MENU_ROWS) + extra + 70 * k
                 x, y = (SW - w) / 2, (SH - h) / 2
-                ren.draw_color = (8, 12, 28, 205)
+                ren.draw_color = (8, 12, 28, 242)
                 ren.fill_rect((x, y, w, h))
                 ren.draw_color = accent + (90,)
                 ren.fill_rect((x, y, w, max(2, int(3 * k))))
@@ -892,7 +894,7 @@ def run(bench=0, forced_style=None):
             else:
                 w, h = 700 * k, 220 * k
                 x, y = (SW - w) / 2, SH * 0.5 - h / 2
-                ren.draw_color = (8, 12, 28, 205)
+                ren.draw_color = (8, 12, 28, 242)
                 ren.fill_rect((x, y, w, h))
                 draw_text(text('small', st.get('title') or 'Lettore del telefono', dim, w - 80 * k), SW / 2, y + 30 * k, 210, 'midtop')
                 is_on = playing or now - sound_at < 3

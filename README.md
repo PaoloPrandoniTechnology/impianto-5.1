@@ -55,7 +55,7 @@ Una curva che **trascini col dito**, motore professionale a 64 bit, protezione a
 <td valign="top">
 
 ### 🕹️ Un telecomando per tutto
-Il Raspberry comanda **TV e ampli via HDMI-CEC**: accensione, volume, muto, ingressi, sorgente audio, tasti della TV. Tutto da Home Assistant.
+Il Raspberry comanda **TV e ampli via HDMI-CEC**: accensione, volume, muto, ingressi, sorgente audio, tasti della TV. Tutto da Home Assistant, oppure dal **telecomando della TV** con un menu sullo schermo.
 
 </td>
 <td valign="top">
@@ -139,22 +139,79 @@ Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del 
 
 </details>
 
-### 📋 Il menu sulla TV, col telecomando della TV
 
-Il telecomando della TV comanda anche l'impianto: la TV inoltra i tasti al Raspberry attraverso l'HDMI-CEC.
+---
 
-| Tasto | Cosa fa |
-|---|---|
-| **◀ ▶** | stile precedente o successivo, il nome compare per 3 secondi |
-| **OK** | apre il menu: **Stile schermo**, **Equalizzatore**, **Timer di spegnimento**, **Luminosità animazione** (normale, attenuata, solo testo), **Informazioni** (indirizzo della pagina web, segnale Wi-Fi, temperatura) e **Chiudi** |
-| **▲ ▼** nel menu | scegli la riga; **◀ ▶** cambiano il valore, che si applica subito |
-| **SU** | apre il lettore del telefono: **«« brano precedente**, **▶ / ❚❚ play e pausa**, **»» brano successivo**; scegli con ◀ ▶ e premi OK |
+## 📺 Il telecomando della TV comanda anche l'impianto
 
-Menu e lettore si chiudono da soli dopo 10 secondi senza tasti. Ogni scelta si vede subito anche nella
-pagina web e in Home Assistant.
+Non serve il telefono né un'app: **il telecomando che usi già per la TV** comanda anche la musica e lo schermo.
+I tasti viaggiano dalla TV al Raspberry dentro il cavo HDMI (HDMI-CEC), e il Raspberry risponde disegnando
+menu e pannelli sopra l'animazione. La musica non si interrompe mai.
 
-> Non tutte le TV inoltrano tutti i tasti: la Philips manda OK e le frecce, ma non Indietro né Play/Pausa.
-> Per questo il lettore è nel pannello del tasto SU.
+Funziona quando sulla TV si vede l'animazione dell'impianto. Bastano **cinque tasti**:
+
+| Tasto | Con nessun menu aperto | Nel menu | Nel lettore |
+|:---:|---|---|---|
+| **◀ ▶** | cambia animazione | cambia il valore della riga scelta | sceglie il pulsante |
+| **▲ ▼** | **▲** apre il lettore | sceglie la riga | chiude il lettore |
+| **OK** | apre il menu | conferma e chiude (su *Informazioni* apre i dettagli) | preme il pulsante scelto |
+
+Menu e lettore **si chiudono da soli dopo 10 secondi** senza tasti premuti.
+
+### 🎨 Cambiare animazione con le frecce
+
+<img src="docs/img/tv-cambio-stile.jpg" alt="Il nome dello stile compare al centro dopo aver premuto una freccia" width="100%">
+
+Premi **◀** o **▶** e passi allo stile precedente o successivo, in giro: dopo l'ultimo torna il primo.
+Al centro compaiono per 3 secondi il **nome dello stile** e la sua posizione, per esempio "Stile 1 di 11".
+La scelta resta salvata anche dopo lo spegnimento, e la vedi aggiornata nella pagina web e in Home Assistant.
+
+### 📋 Il menu: tasto OK
+
+<img src="docs/img/tv-menu.jpg" alt="Il menu dell'impianto sulla TV" width="100%">
+
+Premi **OK** e al centro dello schermo si apre il menu, mentre lo sfondo si scurisce un po'.
+Con **▲ ▼** scegli la riga, evidenziata in colore. Con **◀ ▶** cambi il valore, indicato tra ‹ ›,
+e la modifica **si sente o si vede subito**, senza dover confermare.
+
+| Voce | A cosa serve | Valori |
+|---|---|---|
+| 🎨 **Stile schermo** | sceglie l'animazione, come le frecce ma vedendo l'elenco | gli 11 stili |
+| 🎚️ **Equalizzatore** | cambia il "carattere" del suono | Piatto, Musica, Notte e i preset creati nella pagina web |
+| 😴 **Timer di spegnimento** | per addormentarsi con la musica: allo scadere scollega il telefono e spegne ampli e TV. Il menu mostra i minuti che restano | no, 15, 30, 60, 90 minuti |
+| 🌙 **Luminosità animazione** | per la sera o per non disturbare: *Attenuata* scurisce l'animazione, *Solo testo* lascia lo sfondo nero con titolo e ora | Normale, Attenuata, Solo testo |
+| ℹ️ **Informazioni** | con OK mostra i dettagli tecnici, utili se qualcosa non va | vedi sotto |
+| ✖️ **Chiudi** | con OK chiude subito il menu | |
+
+Il timer si annulla da solo quando scolleghi il telefono. Per toglierlo prima, rimettilo su "no".
+
+<img src="docs/img/tv-menu-info.jpg" alt="Il menu con le informazioni aperte" width="100%">
+
+**Informazioni** mostra l'**indirizzo della pagina web** da aprire nel browser, il **segnale Wi-Fi**
+del Raspberry e la sua **temperatura**. Se il Wi-Fi è basso, la musica può interrompersi; se la temperatura
+supera gli 80 °C, il Raspberry rallenta.
+
+### ⏯️ Il lettore: tasto SU
+
+<img src="docs/img/tv-lettore.jpg" alt="Il pannello del lettore con precedente, play e successivo" width="100%">
+
+Premi **▲** e compare il pannello del lettore, con in alto il titolo del brano (se il telefono lo invia):
+
+| Pulsante | Cosa fa sul telefono |
+|:---:|---|
+| ⏮ | torna al **brano precedente** |
+| ▶ / ⏸ | **play o pausa**: l'icona mostra cosa succede premendo OK |
+| ⏭ | passa al **brano successivo** |
+
+Si apre col pulsante centrale già scelto: per mettere in pausa basta **▲** e poi **OK**.
+Con **◀ ▶** ti sposti sugli altri pulsanti. Il pannello resta aperto, così puoi saltare più brani di fila.
+Lo chiudi con **▲** o **▼**, oppure si chiude da solo.
+
+> **Perché questi tasti e non quelli del telecomando?** Non tutte le TV inoltrano tutti i tasti.
+> La Philips di questo impianto manda OK e le quattro frecce, ma tiene per sé Indietro e Play/Pausa.
+> Per questo il lettore sta nel pannello del tasto SU, e i menu si chiudono da soli invece di usare Indietro.
+> Il comando play/pausa usa il Bluetooth standard (AVRCP): funziona con la gran parte dei telefoni e delle app,
+> ma qualche app potrebbe ignorarlo.
 
 ---
 
