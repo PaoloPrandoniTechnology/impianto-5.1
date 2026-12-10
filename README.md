@@ -98,8 +98,7 @@ circa 40 €) collegato all'ampli con **un solo cavo HDMI**. Da lì il Raspberry
 | 🔉 **Alzare o abbassare** | Tasti del volume del telefono, oppure il cursore "Volume" nella pagina web o in Home Assistant. |
 | 🌙 **Spegnere la TV e continuare ad ascoltare** | Spegni la TV col suo telecomando: l'ampli resta acceso. Se si spegnesse, l'impianto lo riaccende finché il telefono è collegato. |
 | 📺 **Accendere la TV mentre ascolti** | Accendila col suo telecomando: anche se all'avvio passa ai canali, entro pochi secondi l'impianto riporta TV e ampli sulla musica. |
-| ⏯️ **Pausa o brano successivo dal divano** | Con la TV sull'impianto, usa ▶ ⏸ ⏭ ⏮ del **telecomando della TV**: comandano il telefono. |
-| 🎨 **Cambiare l'animazione** | Pagina web o Home Assistant → **Schermo TV** → uno dei 10 stili. Cambia in 2 secondi. |
+| 🎨 **Cambiare l'animazione** | Dal divano: **frecce ◀ ▶ del telecomando della TV**, il nome dello stile compare a schermo. Oppure pagina web o Home Assistant → **Schermo TV**. |
 | 🎚️ **Regolare il suono** | Pagina web → **Equalizzatore**: preset Piatto, Musica, Notte o il tuo. |
 | 🔐 **Collegare un telefono nuovo** | Con "Sempre accettati" basta collegarsi. Con "Solo su richiesta" premi prima **Accoppia nuovo telefono**: hai 3 minuti. |
 

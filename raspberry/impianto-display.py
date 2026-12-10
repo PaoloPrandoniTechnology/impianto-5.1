@@ -209,6 +209,25 @@ STYLES = {
     'minimale': ('Minimale', 'black', None, ('line',), 0.55, 1.0),
 }
 STYLE_FILE = '/etc/impianto/display.json'
+KEYS_FILE = '/run/impianto/cec-bus.json'      # tasti del telecomando TV (cec-bus.py); serve il gruppo impianto
+KEY_REPEAT = 0.4                              # la Philips manda ogni tasto due volte: le doppie entro 0,4 s si scartano
+
+
+def next_style(cur, key):
+    """Freccia destra/sinistra del telecomando TV -> stile successivo/precedente (in giro)."""
+    ids = list(STYLES)
+    return ids[(ids.index(cur) + (1 if key == 'right' else -1)) % len(ids)]
+
+
+def save_style(sid):
+    """Salva lo stile tramite la pagina web: così lo vedono anche pagina e Home Assistant."""
+    import urllib.request
+    req = urllib.request.Request('http://127.0.0.1/api/config', json.dumps({'tv_style': sid}).encode(),
+                                 {'Content-Type': 'application/json'})
+    try:
+        urllib.request.urlopen(req, timeout=5).close()
+    except OSError as e:
+        print('salvataggio stile:', e, flush=True)
 
 
 class Fields:
@@ -328,6 +347,7 @@ def run(bench=0, forced_style=None):
     warp = [[random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(0.05, 1)] for _ in range(260)]
     peaks = np.zeros(BANDS, np.float32)
     style_id, eq_name, style_mtime, style_check = forced_style or 'aurora', '', None, 0.0
+    key_mtime, key_ts, key_last, key_check, toast_at = None, None, ('', 0.0), 0.0, -10.0
 
     def floaters(dt, now, level, high, bass, hue, calm, size_mul, speed_mul, hue_fix, flicker):
         """Luci che salgono: bokeh (aurora), bolle (oceano), braci (brace)."""
@@ -459,6 +479,24 @@ def run(bench=0, forced_style=None):
                     eq_name = str(d.get('eq', ''))
             except (OSError, ValueError):
                 pass
+        if not forced_style and now - key_check > 0.1:       # telecomando della TV
+            key_check = now
+            try:
+                mt = os.stat(KEYS_FILE).st_mtime
+                if mt != key_mtime:
+                    key_mtime = mt
+                    with open(KEYS_FILE) as f:
+                        d = json.load(f)
+                    if key_ts is not None and d.get('key_ts', 0) > key_ts:
+                        key = d.get('key', '')
+                        if key in ('left', 'right') and not (key == key_last[0] and d['key_ts'] - key_last[1] < KEY_REPEAT):
+                            style_id = next_style(style_id, key)
+                            toast_at = now
+                            threading.Thread(target=save_style, args=(style_id,), daemon=True).start()
+                        key_last = (key, d['key_ts'])
+                    key_ts = d.get('key_ts', 0)
+            except (OSError, ValueError):
+                pass
         _, bg_kind, pal, decos, hue0, bright = STYLES[style_id]
         hue = hue0 + 0.14 * math.sin(now / 90.0) + 0.05 * math.sin(now / 23.0)
         calm = 1.0 if connected else 0.55                # senza telefono tutto più tenue
@@ -567,6 +605,15 @@ def run(bench=0, forced_style=None):
                 ren.draw_color = accent + (int(a),)
                 ren.fill_rect((cx - w / 2, cy + 45 * k, w * pct / 100, 6 * k))
 
+        # nome dello stile scelto col telecomando: compare per qualche secondo
+        if now - toast_at < 3:
+            a = 235 * min(1.0, (3 - (now - toast_at)) / 0.6)
+            ids = list(STYLES)
+            cx, cy = SW / 2, SH * 0.42
+            draw_text(text('idle2', '‹   %s   ›' % STYLES[style_id][0]), cx, cy, a, 'center')
+            draw_text(text('small', 'Stile %d di %d · frecce del telecomando' % (ids.index(style_id) + 1, len(ids)), dim),
+                      cx, cy + 50 * k, a * 0.8, 'center')
+
         ren.present()
         clock.tick(FPS)
         frames += 1
@@ -597,6 +644,9 @@ def selftest():
         out = PALETTES[pal][(val * (255 * bright)).astype(np.uint8)]
         assert out.shape == (AW, AH, 3) and out.max() > 40, sid
     assert len(STYLES) == 10
+    ids = list(STYLES)
+    assert next_style(ids[0], 'right') == ids[1] and next_style(ids[0], 'left') == ids[-1]
+    assert next_style(ids[-1], 'right') == ids[0]
     print('selftest OK')
 
 
