@@ -10,6 +10,8 @@ CONF=/etc/impianto/config.json
 CMD=/run/impianto/cmd
 STATE=/run/impianto/cec-state.json
 GRACE=5            # secondi di tolleranza prima dello standby (riconnessioni rapide)
+WAKE=60            # secondi in cui, dopo la connessione, si insiste ad accendere la TV
+RECLAIM=90         # secondi in cui, dopo l accensione della TV, si riprende l'ingresso (avvio lento delle smart TV)
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 conf() { jq -r "$1 // empty" "$CONF" 2>/dev/null; }
@@ -53,7 +55,7 @@ amp_on() {
 	if [ "$before" != on ]; then key power-on-function; wait_amp_on; fi
 	to_pi
 	[ "$before" != on ] && sleep 3   # attesa aggancio handshake audio HDMI
-	if [ "$(tv_mode)" = off ]; then tv_off; else tv_on; fi
+	if [ "$(tv_mode)" = off ]; then tv_off; wake_until=0; else tv_on; wake_until=$((SECONDS + WAKE)); fi
 	tv_prev=$(tvpower)
 	log "trigger=$1 ampli: ${before:-?} -> $(power), TV -> $tv_prev"
 }
@@ -79,7 +81,10 @@ all_off() {
 }
 
 # Bluetooth connesso: l'ampli deve restare acceso e sull'ingresso del Raspberry anche se la TV si spegne
-# (lo Yamaha alla TV in standby va in standby o cambia ingresso). La TV non viene riaccesa.
+# (lo Yamaha alla TV in standby va in standby o cambia ingresso). La TV non viene riaccesa,
+# tranne nel primo minuto dopo la connessione: dal freddo la TV ignora i primi comandi di accensione.
+# Se la TV viene accesa durante la riproduzione, all'avvio passa al proprio tuner e lo Yamaha la segue:
+# per RECLAIM secondi riportiamo TV e ampli sull'ingresso del Raspberry.
 keep_amp() {
 	local tv; tv=$(tvpower)
 	if [ "$(power)" != on ]; then
@@ -90,7 +95,18 @@ keep_amp() {
 		systemctl restart camilladsp
 		log "ampli spento con Bluetooth connesso: riacceso -> $(power), audio HDMI riaperto"
 		set_volume "$(vol_bt)"
-	elif [ "$tv" != "$tv_prev" ] && [ "$tv" != on ]; then
+	elif [ "$tv" = on ]; then
+		if [ "$tv_prev" != on ]; then
+			wake_until=0   # accesa: da qui in poi se la spegni resta spenta
+			reclaim_until=$((SECONDS + RECLAIM))
+			log "TV $tv_prev -> on: riporto TV e ampli sul Raspberry per $RECLAIM s"
+		fi
+		[ $SECONDS -lt $reclaim_until ] && to_pi
+	elif [ $SECONDS -lt $wake_until ]; then
+		cec --to 0 --image-view-on >/dev/null
+		to_pi
+		log "TV ancora $tv dopo la connessione: riprovo ad accenderla"
+	elif [ "$tv" != "$tv_prev" ]; then
 		to_pi
 		log "TV $tv_prev -> $tv: ampli riportato sul Raspberry"
 	fi
@@ -111,7 +127,7 @@ run_cmds() {
 			amp)        if [ "$a" = on ]; then amp_on comando; else   # spegnere con il telefono connesso: lo scollego, altrimenti keep_amp riaccende
 			            bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null; all_off comando; prev=""; fi ;;
 			volume)     [[ "$a" =~ ^[0-9]+$ ]] && set_volume "$a" ;;
-			tv)         if [ "$a" = on ]; then tv_on; else tv_off; fi; tv_prev=$(tvpower); log "comando TV -> $tv_prev" ;;
+			tv)         if [ "$a" = on ]; then tv_on; else tv_off; fi; wake_until=0; tv_prev=$(tvpower); log "comando TV -> $tv_prev" ;;
 			disconnect) bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null
 			            log "comando: telefono scollegato" ;;
 		esac
@@ -122,7 +138,7 @@ run_cmds() {
 
 mkdir -p /run/impianto; touch "$CMD"; chgrp impianto /run/impianto "$CMD"; chmod 750 /run/impianto; chmod 660 "$CMD"   # solo il servizio web (gruppo impianto) può dare comandi
 log "avvio servizio"
-prev=""; tv_prev=on; n=0
+prev=""; tv_prev=on; n=0; wake_until=0; reclaim_until=0
 while sleep 2; do
 	n=$((n + 1))
 	run_cmds

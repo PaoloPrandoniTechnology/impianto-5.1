@@ -33,6 +33,7 @@ Nessun telecomando, nessun cavo da collegare, nessuna app da installare.
 | Smettere | Scollega il Bluetooth (o spegnilo). Dopo ~5 secondi ampli e TV vanno in standby. |
 | Alzare/abbassare | Usa i tasti del volume del telefono, oppure il cursore "Volume ampli" nella pagina web o in Home Assistant. |
 | Spegnere la TV ma continuare ad ascoltare | Spegni la TV col suo telecomando: l'ampli resta acceso. Se si spegnesse, l'impianto lo riaccende da solo finché il telefono è collegato. |
+| Accendere la TV mentre ascolti | Accendila col suo telecomando: anche se all'avvio la TV passa ai canali, entro pochi secondi l'impianto riporta TV e ampli sulla musica. |
 | Cambiare l'animazione sulla TV | Pagina web → **Schermo della TV** → scegli uno dei 10 stili. Cambia in 2 secondi. |
 | Regolare il suono | Pagina web → **Equalizzatore**. Scegli un preset (Piatto, Musica, Notte) o crea il tuo. |
 | Collegare un telefono nuovo | Con "Sempre accettati" basta collegarsi. Con "Solo su richiesta" premi prima **Accoppia nuovo telefono**: hai 3 minuti. |
