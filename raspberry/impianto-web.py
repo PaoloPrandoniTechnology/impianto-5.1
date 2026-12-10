@@ -23,7 +23,10 @@ WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web', 'index.htm
 FS = 44100
 TV_STYLES = {'aurora': 'Aurora boreale', 'notturna': 'Aurora notturna', 'nebulosa': 'Nebulosa', 'oceano': 'Oceano',
              'tramonto': 'Tramonto', 'spettro': 'Spettro classico', 'anello': 'Anello sonoro', 'stelle': 'Viaggio stellare',
-             'brace': 'Brace', 'minimale': 'Minimale', 'respiro': 'Respiro'}   # stessi id di impianto-display.py
+             'brace': 'Brace', 'minimale': 'Minimale', 'respiro': 'Respiro',
+             'caleido': 'Caleidoscopio', 'lava': 'Lampada di lava', 'lucciole': 'Lucciole', 'oscillo': 'Oscilloscopio',
+             'mandala': 'Mandala', 'tunnel': 'Tunnel', 'pioggia': 'Pioggia', 'galassia': 'Galassia',
+             'paesaggio': 'Paesaggio sonoro'}   # stessi id di impianto-display.py
 DISPLAY = '/etc/impianto/display.json'   # leggibile dallo schermo (config.json no: contiene la password MQTT)
 PAIR_WINDOW = 180
 MAX_BODY = 64 * 1024

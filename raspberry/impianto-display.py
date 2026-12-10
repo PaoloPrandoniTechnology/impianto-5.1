@@ -195,6 +195,13 @@ PALETTES = {
     'brace': palette((4, 0, 0), (50, 6, 0), (140, 34, 0), (240, 110, 10), (255, 225, 120)),
     'notte': palette((2, 3, 12), (12, 16, 44)),
     'yoga': palette((8, 5, 12), (30, 14, 26), (62, 28, 30)),     # crepuscolo caldo
+    'gioiello': palette((4, 2, 14), (60, 10, 90), (20, 120, 160), (240, 180, 60), (255, 245, 220)),
+    'lava': palette((10, 2, 20), (70, 8, 60), (200, 40, 60), (255, 140, 40), (255, 235, 150)),
+    'bosco': palette((1, 5, 6), (10, 44, 40)),
+    'indaco': palette((4, 3, 16), (26, 20, 64)),
+    'neon': palette((0, 0, 6), (20, 0, 60), (0, 120, 200), (120, 255, 240), (255, 255, 255)),
+    'pioggia': palette((3, 5, 9), (24, 34, 48)),
+    'synth': palette((2, 0, 8), (56, 10, 70)),
 }
 
 # id: (nome, sfondo, tavolozza, decorazioni, tinta base, luminosità)
@@ -210,6 +217,15 @@ STYLES = {
     'brace':    ('Brace', 'plasma', 'brace', ('embers',), 0.06, 0.8),
     'minimale': ('Minimale', 'black', None, ('line',), 0.55, 1.0),
     'respiro':  ('Respiro', 'gradient', 'yoga', ('motes', 'ripples', 'threads'), 0.08, 1.0),
+    'caleido':  ('Caleidoscopio', 'kaleido', 'gioiello', (), 0.0, 1.0),
+    'lava':     ('Lampada di lava', 'lava', 'lava', (), 0.9, 1.0),
+    'lucciole': ('Lucciole', 'gradient', 'bosco', ('fireflies',), 0.25, 1.0),
+    'oscillo':  ('Oscilloscopio', 'black', None, ('scope',), 0.4, 1.0),
+    'mandala':  ('Mandala', 'gradient', 'indaco', ('mandala',), 0.75, 1.0),
+    'tunnel':   ('Tunnel', 'tunnel', 'neon', (), 0.6, 0.6),
+    'pioggia':  ('Pioggia', 'gradient', 'pioggia', ('rain',), 0.58, 1.0),
+    'galassia': ('Galassia', 'black', None, ('galaxy',), 0.7, 1.0),
+    'paesaggio': ('Paesaggio sonoro', 'gradient', 'synth', ('terrain',), 0.85, 1.0),
 }
 # fili dello stile Respiro (idea: un filo che segue il cursore del mouse): colore, fase
 FILI = (((188, 90, 52), 0.0), ((230, 170, 80), 1.3), ((140, 175, 135), 2.6), ((215, 140, 150), 3.9), ((165, 145, 205), 5.2))
@@ -370,6 +386,30 @@ class Fields:
         v = np.where(sea, v * 0.55 + 0.06 * np.sin(x * 40 + T * 6) * glow * (2 + 6 * e), v)
         return np.clip(v, 0, 1)
 
+    def kaleido(self, T, e):
+        dx, dy = self.x - 8 / 9, self.y - 0.5
+        r = np.sqrt(dx * dx + dy * dy)
+        a = np.abs((np.arctan2(dy, dx) + T * 0.2) % (np.pi / 3) - np.pi / 6)   # 6 spicchi a specchio
+        u, w = r * np.cos(a), r * np.sin(a)
+        v = np.sin(u * 14 - T * 2) + np.sin(w * 18 + T * 1.3) + np.sin((u + w) * 9 + T)
+        return np.clip((v + 3) / 6 * (0.5 + 0.8 * e) * (1.2 - r), 0, 1)
+
+    def lava(self, T, e):
+        v = np.zeros((AW, AH), np.float32)
+        for i in range(6):                              # sei bolle che si fondono (metaball)
+            cx = 8 / 9 + 0.6 * math.sin(T * 0.3 * (1 + 0.17 * i) + i * 1.7)
+            cy = 0.5 + 0.38 * math.sin(T * 0.23 * (1 + 0.11 * i) + i * 2.3)
+            rr = (0.008 + 0.01 * min(e, 1.5)) * (1 + 0.3 * (i % 3))
+            v = v + rr / ((self.x - cx) ** 2 + (self.y - cy) ** 2 + 1e-3)
+        return 0.9 * (1 - np.exp(-np.maximum(v - 0.4, 0) * 0.45))   # bordo morbido, centro non bruciato
+
+    def tunnel(self, T, e):
+        dx, dy = self.x - 8 / 9, self.y - 0.5
+        r = np.sqrt(dx * dx + dy * dy) + 1e-3
+        depth = 0.25 / r + T * 1.5                      # avanza con la musica (T accelera col livello)
+        v = 0.5 + 0.5 * np.sin(depth * 6) * np.sin(np.arctan2(dy, dx) * 8 + T * 0.5 + depth)
+        return np.clip(v * np.minimum(r * 3, 1) * (0.5 + 0.7 * e), 0, 1)
+
     def gradient(self, T, e):
         return self.grad * (0.8 + 0.2 * e)
 
@@ -475,6 +515,17 @@ def run(bench=0, forced_style=None):
     peaks = np.zeros(BANDS, np.float32)
     line_v, fili_t = np.zeros(BANDS, np.float32), 0.0
     fili = [[[SW / 2, SH * 0.45] for _ in range(FILO_PUNTI)] for _ in FILI]
+    flies = [[random.uniform(0, SW), random.uniform(0, SH), random.uniform(0, 6.3), random.uniform(0, 6.3)] for _ in range(70)]
+    scope_hist = []
+    drops = [[random.uniform(0, SW), random.uniform(-SH, SH), random.uniform(0.6, 1.4), random.uniform(0.7, 1.0) * SH]
+             for _ in range(160)]
+    splashes = []
+    gstars = []
+    for i in range(520):                                 # galassia a tre bracci
+        t = random.random()
+        gstars.append((0.04 + 0.42 * t, (i % 3) * 2.094 + t * 4.5 + random.gauss(0, 0.25), random.uniform(2, 5), random.random()))
+    galaxy_rot, terrain_acc = 0.0, 0.0
+    terrain_rows = [np.zeros(BANDS, np.float32) for _ in range(18)]
     style_id, eq_name, style_mtime, style_check = forced_style or 'aurora', '', None, 0.0
     key_mtime, key_ts, key_last, key_check, toast_at = None, None, ('', 0.0), 0.0, -10.0
     remote, bright_mode, eq_list, sleep_set, sleep_left, cec_check = Remote(), 'normale', [], 0, 0, 0.0
@@ -538,6 +589,121 @@ def run(bench=0, forced_style=None):
                 ren.draw_line(pts[i], pts[i + 1])
                 ren.draw_line((pts[i][0], pts[i][1] + k), (pts[i + 1][0], pts[i + 1][1] + k))
 
+    def fireflies(dt, now, level, high, calm):
+        for f in flies:
+            f[2] += dt * random.uniform(-2, 2)              # direzione che vaga
+            sp = (25 + 160 * level) * k
+            f[0] = (f[0] + math.cos(f[2]) * sp * dt) % SW
+            f[1] = (f[1] + math.sin(f[2]) * sp * dt * 0.6) % SH
+            blink = max(0.0, math.sin(now * 2.2 + f[3])) ** 3
+            bokeh.color = (190, 255, 120)
+            bokeh.alpha = int(min(255, 40 + 220 * blink * (0.4 + high) + 80 * kick) * calm)
+            sz = (22 + 55 * blink + 25 * kick) * k
+            bokeh.draw(dstrect=(f[0] - sz / 2, f[1] - sz / 2, sz, sz))
+
+    def scope(now, v, bass, calm):
+        ren.draw_color = (60, 255, 150, int(16 * calm))      # griglia dello strumento
+        for i in range(1, 8):
+            ren.fill_rect((0, SH * i / 8, SW, 1))
+        for i in range(1, 14):
+            ren.fill_rect((SW * i / 14, 0, 1, SH))
+        t = np.linspace(0, 2 * np.pi, 161)
+        amp = 1 + 0.3 * np.interp(np.abs(np.sin(t * 1.5)), band_pos, v)
+        g = SH * 0.26 * (0.8 + 0.3 * min(bass, 1.2) + 0.15 * kick)
+        xs = SW / 2 + g * np.sin(3 * t + now * 0.6) * amp
+        ys = SH * 0.47 + g * np.sin(2 * t + now * 0.37) * amp
+        scope_hist.append(list(zip(xs.tolist(), ys.tolist())))
+        del scope_hist[:-4]                               # scia del fosforo: le ultime 4 curve
+        for j, pts in enumerate(scope_hist):
+            ren.draw_color = (90, 255, 160, int((30 + 200 * (j + 1) / len(scope_hist)) * calm))
+            for p1, p2 in zip(pts, pts[1:]):
+                ren.draw_line(p1, p2)
+        for p1, p2 in zip(pts, pts[1:]):                  # la curva nuova più spessa
+            ren.draw_line((p1[0], p1[1] + k), (p2[0], p2[1] + k))
+
+    def mandala(now, v, level, hue, calm):
+        cx, cy = SW / 2, SH * 0.45
+        for ring in range(5):
+            n = 6 + ring * 4
+            val = float(v[min(BANDS - 1, ring * 6)])
+            r = SH * (0.07 + 0.075 * ring) * (1 + 0.15 * kick)
+            L = SH * (0.03 + 0.09 * min(val, 1.2))
+            rot = now * (0.15 if ring % 2 else -0.12) * (1 + level)
+            col = tuple(int(c) for c in hsv(hue + 0.12 * ring + 0.2 * val, 0.55, 1.0))
+            w = (5 + 7 * val) * k
+            bar.color, bar.alpha = col, int(min(255, 110 + 140 * val) * calm)
+            for i in range(n):
+                bar.draw(dstrect=(cx - w / 2, cy - r - L, w, L), angle=math.degrees(rot) + 360 * i / n, origin=(w / 2, r + L))
+            bokeh.color, bokeh.alpha = col, int(min(255, 40 + 120 * val) * calm)
+            sz = (18 + 45 * val) * k
+            for i in range(n):
+                a = rot + 2 * math.pi * i / n
+                bokeh.draw(dstrect=(cx + (r + L) * math.sin(a) - sz / 2, cy - (r + L) * math.cos(a) - sz / 2, sz, sz))
+
+    def rain(dt, now, level, calm):
+        nonlocal splashes
+        if kick > 0.6:                                    # lampo sul colpo forte
+            ren.draw_color = (200, 210, 255, int(30 * kick * calm))
+            ren.fill_rect((0, 0, SW, SH))
+        sp = (600 + 1400 * level) * k
+        ren.draw_color = (180, 210, 240, int(180 * calm))
+        for d in drops:
+            d[1] += sp * d[2] * dt
+            if d[1] > d[3]:
+                if len(splashes) < 40:
+                    splashes.append((d[0], d[3], now))
+                d[0], d[1] = random.uniform(0, SW), random.uniform(-SH * 0.3, 0)
+            ln = 18 * k * d[2] * (1 + level)
+            ren.draw_line((d[0], d[1]), (d[0] - ln * 0.15, d[1] - ln))
+            ren.draw_line((d[0] + 1, d[1]), (d[0] + 1 - ln * 0.15, d[1] - ln))
+        splashes = [p for p in splashes if now - p[2] < 0.6]
+        for x, y, t0 in splashes:                         # cerchi schiacciati dove la goccia tocca terra
+            a = (now - t0) / 0.6
+            r = (6 + 40 * a) * k
+            ren.draw_color = (170, 200, 230, int(150 * (1 - a) * calm))
+            pts = [(x + r * math.cos(t), y + r * 0.3 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17).tolist()]
+            for p1, p2 in zip(pts, pts[1:]):
+                ren.draw_line(p1, p2)
+
+    def galaxy(dt, level, high, bass, calm):
+        nonlocal galaxy_rot
+        galaxy_rot += dt * (0.04 + 0.5 * level)
+        cx, cy = SW / 2, SH * 0.47
+        g = SH * (0.25 + 0.15 * min(bass, 1.2) + 0.1 * kick)
+        bokeh.color, bokeh.alpha = (255, 210, 160), int(min(255, 120 + 100 * bass) * calm)
+        bokeh.draw(dstrect=(cx - g, cy - g * 0.6, 2 * g, 1.2 * g))
+        bar.alpha = int(min(255, 120 + 110 * high) * calm)
+        for r, a0, sz, c in gstars:
+            a = a0 + galaxy_rot * 0.6 / (r + 0.15)          # il centro gira più in fretta
+            bar.color = (int(170 + 85 * c), int(190 + 30 * c), int(255 - 60 * c))
+            ss = sz * k * (1 + 0.6 * kick)
+            bar.draw(dstrect=(cx + r * SH * 1.2 * math.cos(a), cy + r * SH * 0.55 * math.sin(a), ss, ss))
+
+    def terrain(dt, v, hue, calm):
+        nonlocal terrain_acc
+        terrain_acc += dt
+        if terrain_acc > 0.08:                            # una nuova fila di montagne ogni 80 ms
+            terrain_acc = 0.0
+            terrain_rows.insert(0, v.copy())
+            terrain_rows.pop()
+        horizon = SH * 0.52
+        bokeh.color, bokeh.alpha = (255, 90, 160), int(min(255, 120 + 120 * bass + 60 * kick) * calm)
+        g = SH * 0.42
+        bokeh.draw(dstrect=(SW / 2 - g / 2, horizon - g * 0.75, g, g))
+        xs = np.linspace(-1, 1, 33)
+        prof_x = np.abs(xs)                               # simmetrico: bassi al centro
+        n = len(terrain_rows)
+        for j in range(n - 1, -1, -1):                    # dal fondo verso chi guarda
+            z = 1 + (j + terrain_acc / 0.08) * 0.55
+            prof = np.interp(prof_x, band_pos, terrain_rows[j])
+            px = SW / 2 + xs * SW * 1.2 / z
+            py = horizon + SH * 0.48 / z - prof * SH * 0.7 / z
+            col = hsv(hue + 0.12 * j / n, 0.75, 1.0)
+            ren.draw_color = (int(col[0]), int(col[1]), int(col[2]), int(230 * (1 - j / n) * calm))
+            pts = list(zip(px.tolist(), py.tolist()))
+            for p1, p2 in zip(pts, pts[1:]):
+                ren.draw_line(p1, p2)
+
     def silk_lines(now, hue, n, alpha):
         curve = np.interp(u, band_pos, silk) * np.sin(np.pi * u)
         xs = u * SW
@@ -568,6 +734,18 @@ def run(bench=0, forced_style=None):
                 pts = [(cx + r * math.cos(t), cy + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 97).tolist()]
                 for p1, p2 in zip(pts, pts[1:]):
                     ren.draw_line(p1, p2)
+        elif name == 'fireflies':
+            fireflies(dt, now, level, high, calm)
+        elif name == 'scope':
+            scope(now, v, bass, calm)
+        elif name == 'mandala':
+            mandala(now, v, level, hue, calm)
+        elif name == 'rain':
+            rain(dt, now, level, calm)
+        elif name == 'galaxy':
+            galaxy(dt, level, high, bass, calm)
+        elif name == 'terrain':
+            terrain(dt, v, hue, calm)
         elif name == 'threads':
             threads(dt, now, level, bass, calm)
         elif name == 'bokeh':
@@ -936,7 +1114,7 @@ def selftest():
         assert val.shape == (AW, AH) and 0 <= val.min() and val.max() <= 1, sid
         out = PALETTES[pal][(val * (255 * bright)).astype(np.uint8)]
         assert out.shape == (AW, AH, 3) and out.max() > 40, sid
-    assert len(STYLES) == 11
+    assert len(STYLES) == 20
     pts = [[0.0, 0.0] for _ in range(5)]
     for _ in range(300):
         filo_step(pts, (100.0, 50.0), 0.033)

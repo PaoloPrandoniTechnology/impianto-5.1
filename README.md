@@ -35,7 +35,7 @@ Ti colleghi via Bluetooth a **Impianto-5.1**. L'ampli si accende da solo, si por
 <td width="33%" valign="top">
 
 ### 🌌 La TV si accende e danza
-Undici animazioni rilassanti che **si muovono a ritmo di musica**, con titolo, artista, ora e barra di avanzamento del brano.
+Venti animazioni che **si muovono a ritmo di musica**, con titolo, artista, ora e barra di avanzamento del brano.
 
 </td>
 <td width="33%" valign="top">
@@ -110,9 +110,9 @@ circa 40 €) collegato all'ampli con **un solo cavo HDMI**. Da lì il Raspberry
 
 ---
 
-## 🌌 Lo schermo della TV: 11 stili
+## 🌌 Lo schermo della TV: 20 stili
 
-<img src="docs/img/tv-mosaico.jpg" alt="I 10 stili dello schermo TV" width="100%">
+<img src="docs/img/tv-mosaico.jpg" alt="I primi 10 stili dello schermo TV" width="100%">
 
 Ogni stile **reagisce alla musica**: i colori pulsano coi bassi, le linee seguono l'onda sonora e ogni
 **colpo di cassa** dà una spinta all'animazione. Un guadagno automatico le fa muovere bene anche a volume basso.
@@ -124,6 +124,22 @@ e cerchi che si allargano come onde sull'acqua a ogni colpo della musica.
 In basso titolo, artista, album e avanzamento del brano; in alto ora, data, telefono e qualità audio.
 Se l'app del telefono non invia il titolo compare "In riproduzione dal …" oppure "In pausa".
 Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del Raspberry.
+
+### ✨ Nove stili nuovi, tutti diversi
+
+<img src="docs/img/tv-mosaico-nuovi.jpg" alt="I nove stili nuovi" width="100%">
+
+| Stile | Com'è | Come reagisce alla musica |
+|---|---|---|
+| 🔯 **Caleidoscopio** | un fiore di luce a sei spicchi a specchio, in viola, azzurro e oro | gira e si accende coi bassi |
+| 🫧 **Lampada di lava** | bolle calde che salgono, si toccano e si fondono come in una lampada anni '70 | le bolle si gonfiano a ogni colpo |
+| 🌀 **Tunnel** | un tunnel azzurro in cui si viaggia verso il centro | più musica, più veloce si avanza |
+| ✨ **Lucciole** | lucciole verdi che vagano e lampeggiano in un bosco di notte | si accendono con gli acuti, volano più in fretta col volume |
+| 🌧️ **Pioggia** | pioggia sottile e cerchi dove le gocce toccano terra | scroscia più forte col volume, lampi tenui sui colpi forti |
+| 🌌 **Galassia** | una galassia a spirale con tre bracci e il nucleo luminoso | il nucleo pulsa coi bassi, i bracci ruotano più in fretta |
+| 📟 **Oscilloscopio** | la curva verde di un vecchio strumento da laboratorio, con la scia del fosforo | la curva vibra con ogni banda del suono |
+| 🪷 **Mandala** | cinque corone di raggi colorati che ruotano in versi opposti | ogni corona segue una zona del suono, dai bassi agli acuti |
+| 🏔️ **Paesaggio sonoro** | montagne a griglia sotto un sole rosa, in stile anni '80 | le montagne sono la musica: ogni fila è lo spettro di un istante, che scorre verso di te |
 
 <details>
 <summary><b>👀 Guarda gli stili uno per uno</b></summary>
@@ -163,7 +179,7 @@ Menu e lettore **si chiudono da soli dopo 10 secondi** senza tasti premuti.
 <img src="docs/img/tv-cambio-stile.jpg" alt="Il nome dello stile compare al centro dopo aver premuto una freccia" width="100%">
 
 Premi **◀** o **▶** e passi allo stile precedente o successivo, in giro: dopo l'ultimo torna il primo.
-Al centro compaiono per 3 secondi il **nome dello stile** e la sua posizione, per esempio "Stile 1 di 11".
+Al centro compaiono per 3 secondi il **nome dello stile** e la sua posizione, per esempio "Stile 1 di 20".
 La scelta resta salvata anche dopo lo spegnimento, e la vedi aggiornata nella pagina web e in Home Assistant.
 
 ### 📋 Il menu: tasto OK
@@ -176,7 +192,7 @@ e la modifica **si sente o si vede subito**, senza dover confermare.
 
 | Voce | A cosa serve | Valori |
 |---|---|---|
-| 🎨 **Stile schermo** | sceglie l'animazione, come le frecce ma vedendo l'elenco | gli 11 stili |
+| 🎨 **Stile schermo** | sceglie l'animazione, come le frecce ma vedendo l'elenco | i 20 stili |
 | 🎚️ **Equalizzatore** | cambia il "carattere" del suono | Piatto, Musica, Notte e i preset creati nella pagina web |
 | 😴 **Timer di spegnimento** | per addormentarsi con la musica: allo scadere scollega il telefono e spegne ampli e TV. Il menu mostra i minuti che restano | no, 15, 30, 60, 90 minuti |
 | 🌙 **Luminosità animazione** | per la sera o per non disturbare: *Attenuata* scurisce l'animazione, *Solo testo* lascia lo sfondo nero con titolo e ora | Normale, Attenuata, Solo testo |
@@ -304,7 +320,7 @@ Apri il browser su **http://impianto51.local** (o sull'indirizzo IP del Raspberr
 1. **Stato**: quale telefono è collegato, cosa suona, ampli e TV; pulsanti e volume.
 2. **Alla connessione del telefono**: TV accesa o spenta, volume di partenza (consigliato 50–60).
 3. **Nuovi telefoni Bluetooth**: "Sempre accettati" (comodo) o "Solo su richiesta" (invisibile ai vicini).
-4. **Schermo della TV**: gli 11 stili.
+4. **Schermo della TV**: i 20 stili.
 5. **Equalizzatore**: vedi sotto.
 6. **Home Assistant**: indirizzo e credenziali del server MQTT.
 
