@@ -28,6 +28,21 @@ DISPLAY = '/etc/impianto/display.json'   # leggibile dallo schermo (config.json 
 PAIR_WINDOW = 180
 MAX_BODY = 64 * 1024
 BAND_TYPES = ('Peaking', 'Lowshelf', 'Highshelf', 'Highpass', 'Lowpass', 'Notch')
+CEC_BUS = '/run/impianto/cec-bus.json'          # scritti da cec-bus.py (root)
+CEC_DEVICES = '/run/impianto/cec-devices.json'
+AUDIO_FROM = {'pi': 'Raspberry', 'tv': 'TV tramite Yamaha', 'tvspk': 'Altoparlanti TV'}
+TV_KEYS = {'up': 'Su', 'down': 'Giù', 'left': 'Sinistra', 'right': 'Destra', 'select': 'OK', 'exit': 'Indietro',
+           'root-menu': 'Home'}
+KEY_EVENTS = ['select', 'up', 'down', 'left', 'right', 'exit', 'root-menu', 'setup-menu', 'contents-menu', 'play', 'pause',
+              'stop', 'forward', 'backward', 'rewind', 'fast-forward', 'pause-play-function', 'play-function',
+              'channel-up', 'channel-down', 'f1-blue', 'f2-red', 'f3-green', 'f4-yellow'] + [f'number-{i}' for i in range(10)] + ['altro']
+BUTTONS = {'vol_su': ('Volume +', 'volume up', 'mdi:volume-plus'), 'vol_giu': ('Volume −', 'volume down', 'mdi:volume-minus'),
+           'mostra': ('Mostra impianto sulla TV', 'tv show', 'mdi:television-play'),
+           'riprendi': ('Riprendi ingresso', 'reclaim', 'mdi:import'),
+           'standby_tutto': ('Standby di tutto', 'standby', 'mdi:power-sleep'),
+           'rileggi': ('Rileggi dispositivi CEC', 'scan', 'mdi:refresh'),
+           **{f'tasto_{k.replace("-", "_")}': (f'TV tasto {n}', f'tvkey {k}', 'mdi:remote-tv') for k, n in TV_KEYS.items()}}
+RAW = __import__('re').compile(r'[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){1,15}')
 
 DEFAULTS = {
     'bt_pairing': 'always',   # always: nuovi telefoni sempre accettati; window: solo per PAIR_WINDOW s dal pulsante
@@ -216,7 +231,24 @@ def state():
             st.update(json.load(f))
     except (OSError, ValueError):
         st.update(amp='unknown', volume=None, tv='unknown')
+    st['cec'] = read_json(CEC_BUS, {'log': [], 'active': '', 'key': '', 'key_ts': 0})
+    st['cec']['devices'] = read_json(CEC_DEVICES, [])
     return st
+
+
+def read_json(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def audio_from(s):
+    if s.get('sys_audio') == 'off':
+        return AUDIO_FROM['tvspk']
+    # lo Yamaha si annuncia lui stesso attivo (4.0.0.0) anche quando suona il Raspberry: conta solo la TV
+    return AUDIO_FROM['tv'] if s['cec'].get('active') == 'TV' else AUDIO_FROM['pi']
 
 
 def open_pairing():
@@ -230,9 +262,11 @@ def send_cmd(cmd):
     if cmd == 'pair':                                    # gestito dall'agente Bluetooth tramite config
         open_pairing()
         return True
-    allowed = {'amp on', 'amp off', 'tv on', 'tv off', 'disconnect'}
+    allowed = {'amp on', 'amp off', 'tv on', 'tv off', 'tv show', 'disconnect', 'mute on', 'mute off', 'volume up',
+               'volume down', 'reclaim', 'standby', 'scan'} | {f'audio {a}' for a in AUDIO_FROM} | {f'tvkey {k}' for k in TV_KEYS}
     parts = cmd.split()
-    if cmd in allowed or (len(parts) == 2 and parts[0] == 'volume' and parts[1].isdigit() and int(parts[1]) <= 100):
+    if cmd in allowed or (len(parts) == 2 and parts[0] == 'volume' and parts[1].isdigit() and int(parts[1]) <= 100) \
+            or (len(parts) == 2 and parts[0] == 'raw' and RAW.fullmatch(parts[1])):
         with open(CMD, 'a') as f:
             f.write(cmd + '\n')
         return True
@@ -248,6 +282,8 @@ class Mqtt:
         self.client = None
         self.error = ''
         self.last = None
+        self.last_bus = None
+        self.key_ts = None
 
     def restart(self, c):
         if self.client:
@@ -287,7 +323,7 @@ class Mqtt:
         cl.subscribe('homeassistant/status')
         self.discovery()
         cl.publish(f'{self.BASE}/status', 'online', retain=True)
-        self.last = None
+        self.last = self.last_bus = None
 
     def discovery(self):
         c = load_conf()
@@ -318,10 +354,29 @@ class Mqtt:
                                           'options': ['Sempre accettati', 'Solo su richiesta'], 'command_topic': f'{b}/cmd/bt_pairing',
                                           'entity_category': 'config', 'icon': 'mdi:shield-lock'},
             ('button', 'scollega'): {'name': 'Scollega telefono', 'command_topic': f'{b}/cmd/disconnect', 'icon': 'mdi:bluetooth-off'},
+            # ---- HDMI-CEC
+            ('switch', 'tv'): {'name': 'TV', 'value_template': '{{ value_json.tv_on }}', 'state_on': 'ON', 'state_off': 'OFF',
+                               'command_topic': f'{b}/cmd/tv', 'icon': 'mdi:television'},
+            ('switch', 'muto'): {'name': 'Muto', 'value_template': '{{ value_json.mute }}', 'state_on': 'ON', 'state_off': 'OFF',
+                                 'command_topic': f'{b}/cmd/muto', 'icon': 'mdi:volume-off'},
+            ('select', 'audio_da'): {'name': 'Audio da', 'value_template': '{{ value_json.audio_from }}',
+                                     'options': list(AUDIO_FROM.values()), 'command_topic': f'{b}/cmd/audio_da', 'icon': 'mdi:audio-input-rca'},
+            ('sensor', 'ingresso'): {'name': 'Ingresso attivo', 'value_template': '{{ value_json.active }}', 'icon': 'mdi:video-input-hdmi'},
+            ('sensor', 'cec'): {'name': 'Ultimo messaggio CEC', 'state_topic': f'{b}/cec', 'icon': 'mdi:message-text-clock',
+                                'value_template': '{{ (value_json.log | last).msg if value_json.log else "-" }}',
+                                'json_attributes_topic': f'{b}/cec'},
+            ('sensor', 'dispositivi'): {'name': 'Dispositivi CEC', 'state_topic': f'{b}/cec', 'icon': 'mdi:devices',
+                                        'value_template': '{{ value_json.devices | length }}', 'json_attributes_topic': f'{b}/cec',
+                                        'json_attributes_template': '{{ {"dispositivi": value_json.devices} | tojson }}'},
+            ('text', 'comando_cec'): {'name': 'Comando CEC', 'command_topic': f'{b}/cmd/raw', 'pattern': RAW.pattern,
+                                      'min': 5, 'max': 47, 'icon': 'mdi:console', 'entity_category': 'config'},
+            ('event', 'tasto'): {'name': 'Tasto telecomando TV', 'state_topic': f'{b}/event/tasto', 'event_types': KEY_EVENTS,
+                                 'icon': 'mdi:remote-tv'},
+            **{('button', oid): {'name': n, 'command_topic': f'{b}/cmd/btn/{oid}', 'icon': i} for oid, (n, _, i) in BUTTONS.items()},
         }
         for (comp, oid), cfg in ents.items():
             cfg = {**common, **cfg, 'unique_id': f'impianto51_{oid}', 'object_id': f'impianto51_{oid}'}
-            if comp == 'button':
+            if comp in ('button', 'text'):
                 cfg.pop('state_topic')
             self.client.publish(f'homeassistant/{comp}/impianto51/{oid}/config', json.dumps(cfg), retain=True)
 
@@ -339,7 +394,17 @@ class Mqtt:
                 self.last = None
             return
         what = msg.topic.rsplit('/', 1)[-1]
-        if what == 'amp':
+        if msg.topic.startswith(f'{self.BASE}/cmd/btn/') and what in BUTTONS:
+            send_cmd(BUTTONS[what][1])
+        elif what == 'tv':
+            send_cmd('tv on' if p == 'ON' else 'tv off')
+        elif what == 'muto':
+            send_cmd('mute on' if p == 'ON' else 'mute off')
+        elif what == 'audio_da':
+            send_cmd(next((f'audio {k}' for k, n in AUDIO_FROM.items() if n == p), ''))
+        elif what == 'raw':
+            send_cmd(f'raw {p}')
+        elif what == 'amp':
             send_cmd('amp on' if p == 'ON' else 'amp off')
         elif what == 'volume':
             send_cmd(f'volume {int(float(p))}')
@@ -375,10 +440,21 @@ class Mqtt:
                'codec': s['codec'] or '-', 'track': track or '-', 'amp': 'ON' if s.get('amp') == 'on' else 'OFF',
                'volume': s.get('volume'), 'vol_bt': c['vol_bt'], 'tv_mode': 'Spenta' if c['tv_mode'] == 'off' else 'Accesa',
                'preset': c['eq']['preset'], 'tv_style': TV_STYLES[c['tv_style']],
-               'bt_pairing': 'Solo su richiesta' if c['bt_pairing'] == 'window' else 'Sempre accettati'}
+               'bt_pairing': 'Solo su richiesta' if c['bt_pairing'] == 'window' else 'Sempre accettati',
+               'tv_on': 'ON' if s.get('tv') == 'on' else 'OFF', 'mute': 'ON' if s.get('mute') == 'on' else 'OFF',
+               'audio_from': audio_from(s), 'active': s['cec'].get('active') or '-'}
         if out != self.last:
             self.client.publish(f'{self.BASE}/state', json.dumps(out), retain=True)
             self.last = out
+        bus = {'log': s['cec']['log'], 'devices': s['cec']['devices']}
+        if bus != self.last_bus:
+            self.client.publish(f'{self.BASE}/cec', json.dumps(bus, ensure_ascii=False), retain=True)
+            self.last_bus = bus
+        kt = s['cec'].get('key_ts', 0)
+        if self.key_ts is not None and kt > self.key_ts:   # tasto del telecomando TV -> evento Home Assistant
+            k = s['cec']['key']
+            self.client.publish(f'{self.BASE}/event/tasto', json.dumps({'event_type': k if k in KEY_EVENTS else 'altro'}))
+        self.key_ts = kt                                 # al primo giro: non ripubblico tasti vecchi
 
 
 mq = Mqtt()
@@ -473,6 +549,10 @@ def selftest():
     assert validate(merge(DEFAULTS, {'tv_style': 'boh'}))['tv_style'] == 'aurora'
     c = validate(merge(DEFAULTS, {'bt_pairing': 'x', 'pair_until': None}))
     assert c['bt_pairing'] == 'always' and c['pair_until'] == 0.0
+    assert RAW.fullmatch('45:44:41') and not RAW.fullmatch('45') and not RAW.fullmatch('45:44;rm')
+    assert audio_from({'sys_audio': 'off', 'cec': {}}) == 'Altoparlanti TV'
+    assert audio_from({'sys_audio': 'on', 'cec': {'active': 'Yamaha'}}) == 'Raspberry'
+    assert all(v[1].split()[0] in ('volume', 'tv', 'reclaim', 'standby', 'scan', 'tvkey') for v in BUTTONS.values())
     print('selftest ok')
 
 

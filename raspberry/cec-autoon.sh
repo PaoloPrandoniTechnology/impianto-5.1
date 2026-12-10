@@ -3,7 +3,9 @@
 #  - telefono Bluetooth connesso    -> accende l'ampli, TV accesa o spenta secondo config, volume iniziale da config
 #  - durante la connessione         -> l'ampli resta acceso e sull'ingresso del Raspberry anche se la TV si spegne
 #  - telefono Bluetooth disconnesso -> standby di ampli e TV
-#  - comandi da pagina web / Home Assistant: righe in $CMD ("amp on|off", "volume N", "tv on|off", "disconnect")
+#  - comandi da pagina web / Home Assistant: righe in $CMD ("amp on|off", "volume N|up|down", "mute on|off",
+#    "tv on|off|show", "audio pi|tv|tvspk", "tvkey TASTO", "reclaim", "standby", "scan", "raw XX:XX..", "disconnect")
+#  - messaggi del bus e tasti del telecomando TV: cec-bus.py (in background)
 #  - stato per pagina web / Home Assistant in $STATE
 LOG=/var/log/cec-autoon.log
 CONF=/etc/impianto/config.json
@@ -114,8 +116,12 @@ keep_amp() {
 }
 
 write_state() {
-	local p v; p=$(power); v=$(volume)
-	printf '{"amp":"%s","volume":%s,"tv":"%s","ts":%s}\n' "${p:-unknown}" "${v:-null}" "$(tvpower)" "$(date +%s)" > "$STATE.tmp" \
+	local p a v m s; p=$(power); a=$(cec --give-audio-status)
+	v=$(grep -o 'aud-vol-status: [0-9]*' <<<"$a" | grep -o '[0-9]*$')
+	m=$(grep -o 'aud-mute-status: [a-z]*' <<<"$a" | cut -d' ' -f2)
+	s=$(cec --to 5 --give-system-audio-mode-status | grep -o 'sys-aud-status: [a-z]*' | cut -d' ' -f2)
+	printf '{"amp":"%s","volume":%s,"mute":"%s","sys_audio":"%s","tv":"%s","ts":%s}\n' \
+		"${p:-unknown}" "${v:-null}" "${m:-unknown}" "${s:-unknown}" "$(tvpower)" "$(date +%s)" > "$STATE.tmp" \
 		&& mv "$STATE.tmp" "$STATE"
 }
 
@@ -126,8 +132,22 @@ run_cmds() {
 		case "$c" in
 			amp)        if [ "$a" = on ]; then amp_on comando; else   # spegnere con il telefono connesso: lo scollego, altrimenti keep_amp riaccende
 			            bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null; all_off comando; prev=""; fi ;;
-			volume)     [[ "$a" =~ ^[0-9]+$ ]] && set_volume "$a" ;;
-			tv)         if [ "$a" = on ]; then tv_on; else tv_off; fi; wake_until=0; tv_prev=$(tvpower); log "comando TV -> $tv_prev" ;;
+			volume)     case "$a" in up) key volume-up ;; down) key volume-down ;; *) [[ "$a" =~ ^[0-9]+$ ]] && set_volume "$a" ;; esac ;;
+			mute)       cur=$(cec --give-audio-status | grep -o 'aud-mute-status: [a-z]*' | cut -d' ' -f2)
+			            [ "$cur" != "$a" ] && key mute; log "comando muto -> $a" ;;
+			tv)         case "$a" in on) tv_on ;; show) cec --to 0 --image-view-on >/dev/null; to_pi ;; *) tv_off ;; esac
+			            wake_until=0; tv_prev=$(tvpower); log "comando TV $a -> $tv_prev" ;;
+			audio)      case "$a" in   # da dove prende l'audio lo Yamaha
+			              pi)    to_pi ;;
+			              tv)    cec --to 5 --system-audio-mode-request phys-addr=0.0.0.0 >/dev/null ;;
+			              tvspk) cec --to 5 --custom-command cmd=0x70 >/dev/null ;;   # audio di sistema spento: altoparlanti TV
+			            esac; log "comando audio da $a" ;;
+			tvkey)      [[ "$a" =~ ^[a-z-]+$ ]] && cec --to 0 --user-control-pressed ui-cmd="$a" --user-control-released >/dev/null ;;
+			reclaim)    to_pi; reclaim_until=$((SECONDS + RECLAIM)); log "comando: riprendo l'ingresso" ;;
+			standby)    bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null
+			            cec --to 15 --standby >/dev/null; all_off comando-standby; prev="" ;;
+			scan)       scan ;;
+			raw)        raw "$a" ;;
 			disconnect) bluetoothctl devices Connected | awk '{print $2}' | xargs -r -n1 bluetoothctl disconnect >/dev/null
 			            log "comando: telefono scollegato" ;;
 		esac
@@ -135,9 +155,23 @@ run_cmds() {
 	write_state
 }
 
+scan() { cec-ctl -d /dev/cec0 -S 2>&1 | python3 /opt/impianto/cec-bus.py scan; log "dispositivi CEC riletti"; }
+
+# comando libero in notazione CEC standard: "45:44:41" = da 4 a 5, opcode 0x44, parametro 0x41 (il mittente è sempre il Raspberry)
+raw() {
+	[[ "$1" =~ ^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){1,15}$ ]] || { log "comando CEC non valido: $1"; return; }
+	local b args; IFS=: read -ra b <<<"$1"
+	args="cmd=0x${b[1]}"
+	[ ${#b[@]} -gt 2 ] && args+=",payload=$(printf '0x%s:' "${b[@]:2}" | sed 's/:$//')"
+	cec --to $((16#${b[0]:1:1})) --custom-command "$args" >/dev/null
+	log "comando CEC libero: $1"
+}
 
 mkdir -p /run/impianto; touch "$CMD"; chgrp impianto /run/impianto "$CMD"; chmod 750 /run/impianto; chmod 660 "$CMD"   # solo il servizio web (gruppo impianto) può dare comandi
 log "avvio servizio"
+# ascolto continuo del bus (stdbuf: senza, cec-ctl in una pipe consegna le righe a blocchi)
+( while true; do stdbuf -oL cec-ctl -d /dev/cec0 -M 2>/dev/null | python3 /opt/impianto/cec-bus.py; sleep 2; done ) &
+scan &
 prev=""; tv_prev=on; n=0; wake_until=0; reclaim_until=0
 while sleep 2; do
 	n=$((n + 1))

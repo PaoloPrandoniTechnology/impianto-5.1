@@ -123,6 +123,26 @@ Cosa ottieni:
 | Nuovi telefoni | sempre accettati / solo su richiesta |
 | Scollega telefono, Accoppia nuovo telefono | pulsanti |
 
+### La pagina HDMI-CEC
+
+HDMI-CEC è il "linguaggio" con cui TV, ampli e Raspberry si parlano attraverso il cavo HDMI
+(è quello che permette a un telecomando di accendere tutto). Dalla sezione Impianto 5.1, il
+pulsante con l'icona HDMI apre una pagina dedicata con **tutti i comandi** e **tutto quello che passa sul cavo**:
+
+| Gruppo | Cosa c'è |
+|---|---|
+| Stato | TV accesa/spenta, ampli acceso/spento, muto, chi ha l'ingresso attivo, volume |
+| Audio da | **Raspberry**, **TV tramite Yamaha** (l'audio della TV esce dall'ampli) oppure **Altoparlanti TV** (ampli escluso) |
+| Comandi | Volume +/−, Mostra impianto sulla TV, Riprendi ingresso, Standby di tutto, Rileggi dispositivi |
+| Telecomando della TV | frecce, OK, Indietro, Home inviati alla TV (dipende dalla TV se li accetta) |
+| Comando libero | per esperti: un comando CEC in esadecimale, per esempio `45:44:41` (tasto volume su allo Yamaha) |
+| Messaggi sul bus | gli ultimi 20 messaggi in ingresso (⬅) e in uscita (➡), tradotti in italiano |
+| Dispositivi collegati | nome, indirizzo HDMI, marca e stato di ogni apparecchio |
+| Ultimo tasto del telecomando TV | i tasti premuti sul telecomando della TV quando mostra l'impianto: utili nelle automazioni |
+
+**Il telecomando della TV comanda il telefono:** quando la TV mostra l'impianto, i tasti
+▶ ⏸ ⏹ ⏭ ⏮ del telecomando della TV mettono in pausa, riprendono o cambiano brano sul telefono.
+
 Il file [homeassistant-sezione.json](homeassistant-sezione.json) contiene la sezione della
 plancia mostrata sopra (usa le card `button-card` e `card-mod`, installabili da HACS).
 
@@ -182,6 +202,7 @@ Telefono ──Bluetooth──▶ bluealsa ──▶ CamillaDSP (equalizzatore) 
                                                                           │
                                                                           └──▶ animazione sulla TV
 cec-autoon.sh  ── accende/spegne ampli e TV via HDMI-CEC, tiene acceso l'ampli, regola il volume
+cec-bus.py     ── ascolta i messaggi HDMI-CEC, tasti del telecomando TV → telefono
 bt-agent.py    ── accetta i telefoni, gestisce "Solo su richiesta"
 impianto-web.py── pagina web + ponte MQTT verso Home Assistant
 impianto-display.py ── i 10 stili animati (pygame, accelerazione grafica)
@@ -191,6 +212,7 @@ impianto-display.py ── i 10 stili animati (pygame, accelerazione grafica)
 |---|---|
 | `raspberry/bt-agent.py` | accoppiamento Bluetooth senza codice, modalità "solo su richiesta" |
 | `raspberry/cec-autoon.sh` | unico programma che parla con ampli e TV via HDMI-CEC |
+| `raspberry/cec-bus.py` | registro dei messaggi CEC, elenco dispositivi, tasti del telecomando TV (`--selftest`) |
 | `raspberry/impianto-display.py` | animazioni sulla TV (`--style nome` per provarne uno, `--selftest`) |
 | `raspberry/impianto-web.py` | pagina web sulla porta 80 e MQTT (`--selftest`) |
 | `raspberry/web/index.html` | la pagina web |
