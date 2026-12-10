@@ -131,6 +131,8 @@ Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del 
 
 Ispirati ai visualizzatori classici dei lettori musicali per PC: ogni fotogramma riprende il precedente
 **ingrandito, ruotato e sfumato**, così ogni forma lascia una scia che vola via e il disegno non è mai uguale.
+Vortice, Spirale ipnotica e Tunnel di luce **invertono il verso di rotazione** su un colpo forte della musica,
+al massimo ogni 12-25 secondi: il giro rallenta e riparte dall'altra parte.
 
 | Stile | Com'è | Come reagisce alla musica |
 |---|---|---|

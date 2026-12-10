@@ -587,16 +587,22 @@ def run(bench=0, forced_style=None):
         fb['beat'] = beat_at
         if new_beat:
             fb['last'] = now
+            # i tunnel a spirale invertono il verso su un colpo forte, ma non prima di 12-25 s dall'ultima volta
+            fa = fb.get('flip_at', 0)
+            if now > fa and (kick > 0.9 and bass > 0.5 or now > fa + 20):   # senza colpi netti cambia comunque, dopo un po'
+                fb['dir'], fb['flip_at'] = -fb.get('dir', 1), now + random.uniform(12, 25)
+        fb['sgn'] = follow(fb.get('sgn', 1.0), fb.get('dir', 1), 0.03, 0.03)   # il giro rallenta e riparte dall'altra parte
+        sg = fb['sgn']
         # come si deforma il fotogramma precedente: zoom, rotazione (gradi), sfumatura rgb, deriva
         z, rot, dec, dx, dy = {
-            'vortice': (1.02 + 0.04 * b + 0.03 * kick, 1.2 + 2.5 * level, (238, 235, 243), 0, 0),
+            'vortice': (1.02 + 0.04 * b + 0.03 * kick, sg * (1.2 + 2.5 * level), (238, 235, 243), 0, 0),
             'supernova': (1.015 + 0.03 * b, 0.4, (229, 226, 236), 0, 0),
             'onda': (1.006, 0, (236, 240, 247), 0, -2.5 * k),
             'magneto': (1.0, 0.3, (224, 228, 240), 0, 0),
             'fuochi': (1.0, 0, (233, 229, 224), 0, 0.8 * k),
-            'spirale': (1.03 + 0.02 * b, -3 - 4 * level, (241, 237, 233), 0, 0),
+            'spirale': (1.03 + 0.02 * b, sg * (-3 - 4 * level), (241, 237, 233), 0, 0),
             'profondita': (1.05 + 0.05 * b, 0, (220, 220, 232), 0, 0),
-            'tunnelluce': (1.06 + 0.04 * level, 2 * math.sin(now * 0.3) * (1 + b), (237, 235, 241),
+            'tunnelluce': (1.06 + 0.04 * level, sg * 2.5 * (1 + b), (237, 235, 241),
                            1.2 * k * math.sin(now * 0.4), 0.8 * k * math.cos(now * 0.33)),
             'seta': (1.01, 0.5, (243, 241, 245), 0, 0),
         }[p]
@@ -613,7 +619,8 @@ def run(bench=0, forced_style=None):
         if p == 'vortice':                                # onda circolare che gira dentro il vortice
             t = np.linspace(0, 2 * np.pi, 161)
             r = FH * 0.16 * (1 + 0.7 * np.interp(np.abs(np.sin(t * 1.5)), band_pos, v) + 0.25 * kick)
-            a = t + now * 0.7
+            fb['a'] = fb.get('a', 0.0) + dt * 0.7 * sg
+            a = t + fb['a']
             poly(list(zip((cx + r * np.cos(a)).tolist(), (cy + r * np.sin(a)).tolist())), col_of(hue + now * 0.04), A, 2)
         elif p == 'supernova':                            # a ogni colpo esplode una nuvola di scintille
             if new_beat:
@@ -694,7 +701,8 @@ def run(bench=0, forced_style=None):
                     bar.draw(dstrect=(q[0], q[1], 3 * k, 3 * k))
             fb['sparks'] = keep
         elif p == 'spirale':                              # sei bracci di luci: la rotazione li avvolge a spirale
-            base = now * 1.4 * (1 + level)
+            fb['a'] = fb.get('a', 0.0) + dt * 1.4 * (1 + level) * sg
+            base = fb['a']
             for i in range(6):
                 a = base + i * 1.0472
                 for j in range(4):
@@ -712,7 +720,8 @@ def run(bench=0, forced_style=None):
                     bar.draw(dstrect=(cx + sgn * (i + 0.5) * bw - bw * 0.35, cy - hh, bw * 0.7, 2 * hh + 1))
         elif p == 'tunnelluce':                           # un esagono al centro: lo zoom lo trasforma in tunnel
             r = FH * (0.05 + 0.03 * b) * (1 + 0.5 * kick)
-            a0 = now * 0.5
+            fb['a'] = fb.get('a', 0.0) + dt * 0.5 * sg
+            a0 = fb['a']
             pts = [(cx + r * math.cos(a0 + i * 1.0472), cy + r * math.sin(a0 + i * 1.0472)) for i in range(7)]
             poly(pts, col_of(hue + now * 0.05, 0.6), min(255, 150 + 100 * level + 80 * kick) * calm, 2 + int(2 * kick))
         else:                                             # seta: tre nastri che si avvolgono su se stessi
