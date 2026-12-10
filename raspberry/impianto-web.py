@@ -24,9 +24,9 @@ FS = 44100
 TV_STYLES = {'aurora': 'Aurora boreale', 'notturna': 'Aurora notturna', 'nebulosa': 'Nebulosa', 'oceano': 'Oceano',
              'tramonto': 'Tramonto', 'spettro': 'Spettro classico', 'anello': 'Anello sonoro', 'stelle': 'Viaggio stellare',
              'brace': 'Brace', 'minimale': 'Minimale', 'respiro': 'Respiro',
-             'caleido': 'Caleidoscopio', 'lava': 'Lampada di lava', 'lucciole': 'Lucciole', 'oscillo': 'Oscilloscopio',
-             'mandala': 'Mandala', 'tunnel': 'Tunnel', 'pioggia': 'Pioggia', 'galassia': 'Galassia',
-             'paesaggio': 'Paesaggio sonoro'}   # stessi id di impianto-display.py
+             'vortice': 'Vortice', 'supernova': 'Supernova', 'onda': 'Onda neon', 'magneto': 'Magnetosfera',
+             'fuochi': "Fuochi d'artificio", 'spirale': 'Spirale ipnotica', 'profondita': 'Spettro in profondità',
+             'tunnelluce': 'Tunnel di luce', 'seta': 'Nastri di seta'}   # stessi id di impianto-display.py
 DISPLAY = '/etc/impianto/display.json'   # leggibile dallo schermo (config.json no: contiene la password MQTT)
 PAIR_WINDOW = 180
 MAX_BODY = 64 * 1024
@@ -59,6 +59,7 @@ DEFAULTS = {
     'vol_bt': 60,             # volume Yamaha (scala CEC 0-100) alla connessione
     'tv_style': 'aurora',     # stile dello schermo TV
     'tv_bright': 'normale',   # luminosità dell'animazione (TV_BRIGHT)
+    'screen': 'normale',      # livello dello schermo dal tasto GIÙ: normale, giro (automatico), riposo
     'eq': {
         'preset': 'Piatto',
         'presets': {
@@ -104,7 +105,7 @@ def save_conf(c):
     os.chmod(tmp, 0o600)                                # contiene la password MQTT
     os.replace(tmp, CONF)
     with open(DISPLAY + '.tmp', 'w') as f:
-        json.dump({'tv_style': c['tv_style'], 'tv_bright': c['tv_bright'], 'eq': c['eq']['preset'], 'eq_list': list(c['eq']['presets'])}, f)
+        json.dump({'tv_style': c['tv_style'], 'tv_bright': c['tv_bright'], 'screen': c['screen'], 'eq': c['eq']['preset'], 'eq_list': list(c['eq']['presets'])}, f)
     os.chmod(DISPLAY + '.tmp', 0o644)
     os.replace(DISPLAY + '.tmp', DISPLAY)
 
@@ -124,6 +125,7 @@ def validate(c):
     c['pair_until'] = float(c.get('pair_until') or 0)
     c['tv_style'] = c.get('tv_style') if c.get('tv_style') in TV_STYLES else 'aurora'
     c['tv_bright'] = c.get('tv_bright') if c.get('tv_bright') in TV_BRIGHT else 'normale'
+    c['screen'] = c.get('screen') if c.get('screen') in ('normale', 'giro', 'riposo') else 'normale'
     c['vol_bt'] = int(min(max(int(c.get('vol_bt', 60)), 0), 100))
     presets = {str(k)[:40]: [clean_band(b) for b in v][:20] for k, v in c['eq']['presets'].items()} or {'Piatto': []}
     c['eq']['presets'] = presets
@@ -569,6 +571,7 @@ def selftest():
     assert c['eq']['presets']['A'][0] == {'type': 'Peaking', 'freq': 20000.0, 'gain': 0.0, 'q': 1.0}
     assert validate(merge(DEFAULTS, {'tv_style': 'boh'}))['tv_style'] == 'aurora'
     assert validate(merge(DEFAULTS, {'tv_bright': 'x'}))['tv_bright'] == 'normale'
+    assert validate(merge(DEFAULTS, {'screen': 'x'}))['screen'] == 'normale'
     c = validate(merge(DEFAULTS, {'bt_pairing': 'x', 'pair_until': None}))
     assert c['bt_pairing'] == 'always' and c['pair_until'] == 0.0
     assert RAW.fullmatch('45:44:41') and not RAW.fullmatch('45') and not RAW.fullmatch('45:44;rm')

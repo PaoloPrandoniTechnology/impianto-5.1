@@ -195,13 +195,6 @@ PALETTES = {
     'brace': palette((4, 0, 0), (50, 6, 0), (140, 34, 0), (240, 110, 10), (255, 225, 120)),
     'notte': palette((2, 3, 12), (12, 16, 44)),
     'yoga': palette((8, 5, 12), (30, 14, 26), (62, 28, 30)),     # crepuscolo caldo
-    'gioiello': palette((4, 2, 14), (60, 10, 90), (20, 120, 160), (240, 180, 60), (255, 245, 220)),
-    'lava': palette((10, 2, 20), (70, 8, 60), (200, 40, 60), (255, 140, 40), (255, 235, 150)),
-    'bosco': palette((1, 5, 6), (10, 44, 40)),
-    'indaco': palette((4, 3, 16), (26, 20, 64)),
-    'neon': palette((0, 0, 6), (20, 0, 60), (0, 120, 200), (120, 255, 240), (255, 255, 255)),
-    'pioggia': palette((3, 5, 9), (24, 34, 48)),
-    'synth': palette((2, 0, 8), (56, 10, 70)),
 }
 
 # id: (nome, sfondo, tavolozza, decorazioni, tinta base, luminosità)
@@ -217,15 +210,16 @@ STYLES = {
     'brace':    ('Brace', 'plasma', 'brace', ('embers',), 0.06, 0.8),
     'minimale': ('Minimale', 'black', None, ('line',), 0.55, 1.0),
     'respiro':  ('Respiro', 'gradient', 'yoga', ('motes', 'ripples', 'threads'), 0.08, 1.0),
-    'caleido':  ('Caleidoscopio', 'kaleido', 'gioiello', (), 0.0, 1.0),
-    'lava':     ('Lampada di lava', 'lava', 'lava', (), 0.9, 1.0),
-    'lucciole': ('Lucciole', 'gradient', 'bosco', ('fireflies',), 0.25, 1.0),
-    'oscillo':  ('Oscilloscopio', 'black', None, ('scope',), 0.4, 1.0),
-    'mandala':  ('Mandala', 'gradient', 'indaco', ('mandala',), 0.75, 1.0),
-    'tunnel':   ('Tunnel', 'tunnel', 'neon', (), 0.6, 0.6),
-    'pioggia':  ('Pioggia', 'gradient', 'pioggia', ('rain',), 0.58, 1.0),
-    'galassia': ('Galassia', 'black', None, ('galaxy',), 0.7, 1.0),
-    'paesaggio': ('Paesaggio sonoro', 'gradient', 'synth', ('terrain',), 0.85, 1.0),
+    # sfondo 'fb' = retroazione: la tavolozza è il nome del preset (vedi fb_frame)
+    'vortice':  ('Vortice', 'fb', 'vortice', (), 0.55, 1.0),
+    'supernova': ('Supernova', 'fb', 'supernova', (), 0.08, 1.0),
+    'onda':     ('Onda neon', 'fb', 'onda', (), 0.5, 1.0),
+    'magneto':  ('Magnetosfera', 'fb', 'magneto', (), 0.6, 1.0),
+    'fuochi':   ("Fuochi d'artificio", 'fb', 'fuochi', (), 0.0, 1.0),
+    'spirale':  ('Spirale ipnotica', 'fb', 'spirale', (), 0.8, 1.0),
+    'profondita': ('Spettro in profondità', 'fb', 'profondita', (), 0.6, 1.0),
+    'tunnelluce': ('Tunnel di luce', 'fb', 'tunnelluce', (), 0.7, 1.0),
+    'seta':     ('Nastri di seta', 'fb', 'seta', (), 0.9, 1.0),
 }
 # fili dello stile Respiro (idea: un filo che segue il cursore del mouse): colore, fase
 FILI = (((188, 90, 52), 0.0), ((230, 170, 80), 1.3), ((140, 175, 135), 2.6), ((215, 140, 150), 3.9), ((165, 145, 205), 5.2))
@@ -258,6 +252,11 @@ BRIGHT = {'normale': 'Normale', 'attenuata': 'Attenuata', 'testo': 'Solo testo'}
 SLEEP_STEPS = (0, 15, 30, 60, 90)                                                  # come SLEEP di impianto-web.py
 MENU_ROWS = ('style', 'eq', 'sleep', 'bright', 'info', 'close')
 PLAYER = ('prev', 'toggle', 'next')
+SCREENS = ('normale', 'giro', 'riposo')       # GIÙ scende di un livello, SU risale
+SCREEN_TEXT = {'normale': ('Uso normale', 'GIÙ: giro automatico delle animazioni'),
+               'giro': ('Giro automatico', 'Cambia animazione a ogni brano · SU: uso normale · GIÙ: riposo'),
+               'riposo': ('Schermo a riposo', 'La musica continua · SU: giro automatico')}
+GIRO_EVERY = 300                              # s: senza titoli dal telefono, il giro cambia animazione ogni 5 minuti
 MENU_IDLE = 10                                # secondi senza tasti: menu e lettore si chiudono da soli
 
 
@@ -284,8 +283,12 @@ class Remote:
         if self.mode is None:
             if k == 'select':
                 self.mode, self.row, self.info = 'menu', 0, False
-            elif k == 'up':
+            elif k == 'up' and cur['screen'] == 'normale':
                 self.mode, self.btn = 'player', 1
+            elif k in ('up', 'down'):                   # livelli dello schermo: normale -> giro -> riposo
+                i = SCREENS.index(cur['screen']) + (1 if k == 'down' else -1)
+                if 0 <= i < len(SCREENS):
+                    return 'screen', SCREENS[i]
             elif k in ('left', 'right'):
                 return 'style', next_style(cur['style'], k)
         elif self.mode == 'player':
@@ -385,30 +388,6 @@ class Fields:
         sea = y > 0.68                                   # riflesso sul mare: più scuro e tremolante
         v = np.where(sea, v * 0.55 + 0.06 * np.sin(x * 40 + T * 6) * glow * (2 + 6 * e), v)
         return np.clip(v, 0, 1)
-
-    def kaleido(self, T, e):
-        dx, dy = self.x - 8 / 9, self.y - 0.5
-        r = np.sqrt(dx * dx + dy * dy)
-        a = np.abs((np.arctan2(dy, dx) + T * 0.2) % (np.pi / 3) - np.pi / 6)   # 6 spicchi a specchio
-        u, w = r * np.cos(a), r * np.sin(a)
-        v = np.sin(u * 14 - T * 2) + np.sin(w * 18 + T * 1.3) + np.sin((u + w) * 9 + T)
-        return np.clip((v + 3) / 6 * (0.5 + 0.8 * e) * (1.2 - r), 0, 1)
-
-    def lava(self, T, e):
-        v = np.zeros((AW, AH), np.float32)
-        for i in range(6):                              # sei bolle che si fondono (metaball)
-            cx = 8 / 9 + 0.6 * math.sin(T * 0.3 * (1 + 0.17 * i) + i * 1.7)
-            cy = 0.5 + 0.38 * math.sin(T * 0.23 * (1 + 0.11 * i) + i * 2.3)
-            rr = (0.008 + 0.01 * min(e, 1.5)) * (1 + 0.3 * (i % 3))
-            v = v + rr / ((self.x - cx) ** 2 + (self.y - cy) ** 2 + 1e-3)
-        return 0.9 * (1 - np.exp(-np.maximum(v - 0.4, 0) * 0.45))   # bordo morbido, centro non bruciato
-
-    def tunnel(self, T, e):
-        dx, dy = self.x - 8 / 9, self.y - 0.5
-        r = np.sqrt(dx * dx + dy * dy) + 1e-3
-        depth = 0.25 / r + T * 1.5                      # avanza con la musica (T accelera col livello)
-        v = 0.5 + 0.5 * np.sin(depth * 6) * np.sin(np.arctan2(dy, dx) * 8 + T * 0.5 + depth)
-        return np.clip(v * np.minimum(r * 3, 1) * (0.5 + 0.7 * e), 0, 1)
 
     def gradient(self, T, e):
         return self.grad * (0.8 + 0.2 * e)
@@ -515,20 +494,10 @@ def run(bench=0, forced_style=None):
     peaks = np.zeros(BANDS, np.float32)
     line_v, fili_t = np.zeros(BANDS, np.float32), 0.0
     fili = [[[SW / 2, SH * 0.45] for _ in range(FILO_PUNTI)] for _ in FILI]
-    flies = [[random.uniform(0, SW), random.uniform(0, SH), random.uniform(0, 6.3), random.uniform(0, 6.3)] for _ in range(70)]
-    scope_hist = []
-    drops = [[random.uniform(0, SW), random.uniform(-SH, SH), random.uniform(0.6, 1.4), random.uniform(0.7, 1.0) * SH]
-             for _ in range(160)]
-    splashes = []
-    gstars = []
-    for i in range(520):                                 # galassia a tre bracci
-        t = random.random()
-        gstars.append((0.04 + 0.42 * t, (i % 3) * 2.094 + t * 4.5 + random.gauss(0, 0.25), random.uniform(2, 5), random.random()))
-    galaxy_rot, terrain_acc = 0.0, 0.0
-    terrain_rows = [np.zeros(BANDS, np.float32) for _ in range(18)]
     style_id, eq_name, style_mtime, style_check = forced_style or 'aurora', '', None, 0.0
     key_mtime, key_ts, key_last, key_check, toast_at = None, None, ('', 0.0), 0.0, -10.0
     remote, bright_mode, eq_list, sleep_set, sleep_left, cec_check = Remote(), 'normale', [], 0, 0, 0.0
+    screen_mode, screen_toast, giro_track, giro_at = 'normale', -10.0, None, 0.0
     info_lines, flash = [], ('', -10.0)          # flash: pulsante del lettore appena premuto
 
     def floaters(dt, now, level, high, bass, hue, calm, size_mul, speed_mul, hue_fix, flicker):
@@ -589,120 +558,181 @@ def run(bench=0, forced_style=None):
                 ren.draw_line(pts[i], pts[i + 1])
                 ren.draw_line((pts[i][0], pts[i][1] + k), (pts[i + 1][0], pts[i + 1][1] + k))
 
-    def fireflies(dt, now, level, high, calm):
-        for f in flies:
-            f[2] += dt * random.uniform(-2, 2)              # direzione che vaga
-            sp = (25 + 160 * level) * k
-            f[0] = (f[0] + math.cos(f[2]) * sp * dt) % SW
-            f[1] = (f[1] + math.sin(f[2]) * sp * dt * 0.6) % SH
-            blink = max(0.0, math.sin(now * 2.2 + f[3])) ** 3
-            bokeh.color = (190, 255, 120)
-            bokeh.alpha = int(min(255, 40 + 220 * blink * (0.4 + high) + 80 * kick) * calm)
-            sz = (22 + 55 * blink + 25 * kick) * k
-            bokeh.draw(dstrect=(f[0] - sz / 2, f[1] - sz / 2, sz, sz))
+    # ---- retroazione (come i visualizzatori dei lettori musicali): due tele a mezza risoluzione che si alternano
+    FW, FH = SW // 2, SH // 2
+    fbs = [video.Texture(ren, (FW, FH), target=True) for _ in range(2)]
+    for t in fbs:
+        ren.target = t
+        ren.draw_color = (0, 0, 0, 255)
+        ren.clear()
+    ren.target = None
+    fb = {'i': 0, 'beat': -1.0, 'parts': [], 'rockets': [], 'sparks': [], 't': 0.0, 'pts': None,
+          'mag': [[random.uniform(0, FW), random.uniform(0, FH), 0.0, 0.0, random.randrange(3), random.random()] for _ in range(220)]}
 
-    def scope(now, v, bass, calm):
-        ren.draw_color = (60, 255, 150, int(16 * calm))      # griglia dello strumento
-        for i in range(1, 8):
-            ren.fill_rect((0, SH * i / 8, SW, 1))
-        for i in range(1, 14):
-            ren.fill_rect((SW * i / 14, 0, 1, SH))
-        t = np.linspace(0, 2 * np.pi, 161)
-        amp = 1 + 0.3 * np.interp(np.abs(np.sin(t * 1.5)), band_pos, v)
-        g = SH * 0.26 * (0.8 + 0.3 * min(bass, 1.2) + 0.15 * kick)
-        xs = SW / 2 + g * np.sin(3 * t + now * 0.6) * amp
-        ys = SH * 0.47 + g * np.sin(2 * t + now * 0.37) * amp
-        scope_hist.append(list(zip(xs.tolist(), ys.tolist())))
-        del scope_hist[:-4]                               # scia del fosforo: le ultime 4 curve
-        for j, pts in enumerate(scope_hist):
-            ren.draw_color = (90, 255, 160, int((30 + 200 * (j + 1) / len(scope_hist)) * calm))
+    def col_of(h, s=0.75, val=1.0):
+        return tuple(int(c) for c in hsv(h, s, val))
+
+    def poly(pts, col, a, thick=1):
+        ren.draw_color = col + (int(max(0, min(255, a))),)
+        for o in range(thick):
             for p1, p2 in zip(pts, pts[1:]):
-                ren.draw_line(p1, p2)
-        for p1, p2 in zip(pts, pts[1:]):                  # la curva nuova più spessa
-            ren.draw_line((p1[0], p1[1] + k), (p2[0], p2[1] + k))
+                ren.draw_line((p1[0] + o, p1[1]), (p2[0] + o, p2[1]))
 
-    def mandala(now, v, level, hue, calm):
-        cx, cy = SW / 2, SH * 0.45
-        for ring in range(5):
-            n = 6 + ring * 4
-            val = float(v[min(BANDS - 1, ring * 6)])
-            r = SH * (0.07 + 0.075 * ring) * (1 + 0.15 * kick)
-            L = SH * (0.03 + 0.09 * min(val, 1.2))
-            rot = now * (0.15 if ring % 2 else -0.12) * (1 + level)
-            col = tuple(int(c) for c in hsv(hue + 0.12 * ring + 0.2 * val, 0.55, 1.0))
-            w = (5 + 7 * val) * k
-            bar.color, bar.alpha = col, int(min(255, 110 + 140 * val) * calm)
-            for i in range(n):
-                bar.draw(dstrect=(cx - w / 2, cy - r - L, w, L), angle=math.degrees(rot) + 360 * i / n, origin=(w / 2, r + L))
-            bokeh.color, bokeh.alpha = col, int(min(255, 40 + 120 * val) * calm)
-            sz = (18 + 45 * val) * k
-            for i in range(n):
-                a = rot + 2 * math.pi * i / n
-                bokeh.draw(dstrect=(cx + (r + L) * math.sin(a) - sz / 2, cy - (r + L) * math.cos(a) - sz / 2, sz, sz))
+    def fb_frame(p, dt, now, v, level, high, bass, hue, calm):
+        b = min(bass, 1.3)
+        prev, cur = fbs[fb['i']], fbs[1 - fb['i']]
+        fb['i'] = 1 - fb['i']
+        cx, cy = FW / 2, FH / 2
+        new_beat = beat_at != fb['beat'] or now - fb.get('last', 0) > 1.2 - 0.6 * min(level, 1)
+        fb['beat'] = beat_at
+        if new_beat:
+            fb['last'] = now
+        # come si deforma il fotogramma precedente: zoom, rotazione (gradi), sfumatura rgb, deriva
+        z, rot, dec, dx, dy = {
+            'vortice': (1.02 + 0.04 * b + 0.03 * kick, 1.2 + 2.5 * level, (238, 235, 243), 0, 0),
+            'supernova': (1.015 + 0.03 * b, 0.4, (229, 226, 236), 0, 0),
+            'onda': (1.006, 0, (236, 240, 247), 0, -2.5 * k),
+            'magneto': (1.0, 0.3, (224, 228, 240), 0, 0),
+            'fuochi': (1.0, 0, (233, 229, 224), 0, 0.8 * k),
+            'spirale': (1.03 + 0.02 * b, -3 - 4 * level, (241, 237, 233), 0, 0),
+            'profondita': (1.05 + 0.05 * b, 0, (220, 220, 232), 0, 0),
+            'tunnelluce': (1.06 + 0.04 * level, 2 * math.sin(now * 0.3) * (1 + b), (237, 235, 241),
+                           1.2 * k * math.sin(now * 0.4), 0.8 * k * math.cos(now * 0.33)),
+            'seta': (1.01, 0.5, (243, 241, 245), 0, 0),
+        }[p]
+        ren.target = cur
+        ren.draw_blend_mode = BLEND_NONE
+        ren.draw_color = (0, 0, 0, 255)
+        ren.clear()
+        prev.color, prev.blend_mode = dec, BLEND_NONE
+        w, h = FW * z, FH * z
+        prev.draw(dstrect=(cx - w / 2 + dx, cy - h / 2 + dy, w, h), angle=rot)
+        ren.draw_blend_mode = BLEND_ADD
+        A, kf = 255 * calm, k * 0.5
 
-    def rain(dt, now, level, calm):
-        nonlocal splashes
-        if kick > 0.6:                                    # lampo sul colpo forte
-            ren.draw_color = (200, 210, 255, int(30 * kick * calm))
-            ren.fill_rect((0, 0, SW, SH))
-        sp = (600 + 1400 * level) * k
-        ren.draw_color = (180, 210, 240, int(180 * calm))
-        for d in drops:
-            d[1] += sp * d[2] * dt
-            if d[1] > d[3]:
-                if len(splashes) < 40:
-                    splashes.append((d[0], d[3], now))
-                d[0], d[1] = random.uniform(0, SW), random.uniform(-SH * 0.3, 0)
-            ln = 18 * k * d[2] * (1 + level)
-            ren.draw_line((d[0], d[1]), (d[0] - ln * 0.15, d[1] - ln))
-            ren.draw_line((d[0] + 1, d[1]), (d[0] + 1 - ln * 0.15, d[1] - ln))
-        splashes = [p for p in splashes if now - p[2] < 0.6]
-        for x, y, t0 in splashes:                         # cerchi schiacciati dove la goccia tocca terra
-            a = (now - t0) / 0.6
-            r = (6 + 40 * a) * k
-            ren.draw_color = (170, 200, 230, int(150 * (1 - a) * calm))
-            pts = [(x + r * math.cos(t), y + r * 0.3 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17).tolist()]
-            for p1, p2 in zip(pts, pts[1:]):
-                ren.draw_line(p1, p2)
+        if p == 'vortice':                                # onda circolare che gira dentro il vortice
+            t = np.linspace(0, 2 * np.pi, 161)
+            r = FH * 0.16 * (1 + 0.7 * np.interp(np.abs(np.sin(t * 1.5)), band_pos, v) + 0.25 * kick)
+            a = t + now * 0.7
+            poly(list(zip((cx + r * np.cos(a)).tolist(), (cy + r * np.sin(a)).tolist())), col_of(hue + now * 0.04), A, 2)
+        elif p == 'supernova':                            # a ogni colpo esplode una nuvola di scintille
+            if new_beat:
+                hb = random.random()
+                for _ in range(int(40 + 60 * b)):
+                    an, sp = random.uniform(0, 6.283), random.uniform(80, 380) * k * (1 + b)
+                    fb['parts'].append([cx, cy, sp * math.cos(an), sp * math.sin(an), 1.0, hb + random.uniform(-0.08, 0.08)])
+                del fb['parts'][:-500]
+            bokeh.color, bokeh.alpha = col_of(hue + now * 0.03, 0.6), int(min(255, 30 + 110 * b) * calm)
+            g = FH * (0.06 + 0.1 * b)
+            bokeh.draw(dstrect=(cx - g, cy - g, 2 * g, 2 * g))
+            keep = []
+            for q in fb['parts']:
+                q[0] += q[2] * dt
+                q[1] += q[3] * dt
+                q[4] -= dt * 0.7
+                if q[4] > 0:
+                    keep.append(q)
+                    bokeh.color, bokeh.alpha = col_of(q[5], 0.7), int(255 * q[4] * calm)
+                    sz = (4 + 10 * q[4]) * k
+                    bokeh.draw(dstrect=(q[0] - sz / 2, q[1] - sz / 2, sz, sz))
+            fb['parts'] = keep
+        elif p == 'onda':                                 # onda sonora che sale lasciando la scia
+            xs = np.linspace(0, FW, 121)
+            wave = np.zeros_like(xs)
+            for i in range(0, BANDS, 3):
+                wave += float(v[i]) * np.sin(xs / FW * (2 + i * 1.3) * 6.283 + now * (1 + i * 0.2))
+            ys = FH * 0.72 + wave * FH * 0.06 * (1 + b)
+            poly(list(zip(xs.tolist(), ys.tolist())), col_of(hue + now * 0.05), A, 2)
+        elif p == 'magneto':                              # particelle attirate da tre poli che si muovono
+            att = [(cx + FW * 0.3 * math.sin(now * 0.5 * (1 + j * 0.3) + j * 2), cy + FH * 0.3 * math.sin(now * 0.7 * (1 + j * 0.2) + j))
+                   for j in range(3)]
+            force = 2.5 * (1 + 2 * b)
+            for m in fb['mag']:
+                ax, ay = att[m[4]]
+                ddx, ddy = ax - m[0], ay - m[1]
+                m[2] += (ddx * force - ddy * 1.5) * dt
+                m[3] += (ddy * force + ddx * 1.5) * dt
+                if kick > 0.9:
+                    m[2] += random.uniform(-200, 200) * k
+                    m[3] += random.uniform(-200, 200) * k
+                m[2] *= 1 - 0.7 * dt
+                m[3] *= 1 - 0.7 * dt
+                m[0] += m[2] * dt
+                m[1] += m[3] * dt
+                bokeh.color = col_of(0.55 + 0.35 * m[5] + 0.1 * math.sin(now * 0.1), 0.65)
+                bokeh.alpha = int(min(255, 170 + 85 * high) * calm)
+                sz = (9 + 12 * high) * k
+                bokeh.draw(dstrect=(m[0] - sz / 2, m[1] - sz / 2, sz, sz))
+        elif p == 'fuochi':                               # un razzo a ogni colpo, che esplode in scintille
+            if new_beat and len(fb['rockets']) < 4:
+                fb['rockets'].append([random.uniform(FW * 0.2, FW * 0.8), FH, random.uniform(-40, 40) * k,
+                                      -random.uniform(330, 420) * k, random.random()])
+            keep = []
+            for r in fb['rockets']:
+                r[0] += r[2] * dt
+                r[1] += r[3] * dt
+                r[3] += 220 * k * dt
+                if r[3] < -20 * k:
+                    keep.append(r)
+                    bar.color, bar.alpha = (255, 230, 200), int(A)
+                    bar.draw(dstrect=(r[0] - 2 * k, r[1], 4 * k, 10 * k))
+                else:
+                    for _ in range(90):
+                        an, sp = random.uniform(0, 6.283), random.uniform(40, 190) * k * (1 + 0.5 * b)
+                        fb['sparks'].append([r[0], r[1], sp * math.cos(an), sp * math.sin(an), 1.0, r[4]])
+            fb['rockets'] = keep
+            del fb['sparks'][:-900]
+            keep = []
+            for q in fb['sparks']:
+                q[0] += q[2] * dt
+                q[1] += q[3] * dt
+                q[3] += 70 * k * dt
+                q[4] -= dt * 0.55
+                if q[4] > 0:
+                    keep.append(q)
+                    bar.color, bar.alpha = col_of(q[5], 0.6), int(255 * q[4] * calm)
+                    bar.draw(dstrect=(q[0], q[1], 3 * k, 3 * k))
+            fb['sparks'] = keep
+        elif p == 'spirale':                              # sei bracci di luci: la rotazione li avvolge a spirale
+            base = now * 1.4 * (1 + level)
+            for i in range(6):
+                a = base + i * 1.0472
+                for j in range(4):
+                    val = float(v[j * 7])
+                    r = FH * (0.05 + 0.1 * j) * (1 + 0.3 * kick)
+                    bokeh.color, bokeh.alpha = col_of(hue + i / 12 + now * 0.03), int(min(255, 170 + 85 * val) * calm)
+                    sz = (12 + 28 * val) * k
+                    bokeh.draw(dstrect=(cx + r * math.cos(a) - sz / 2, cy + r * math.sin(a) - sz / 2, sz, sz))
+        elif p == 'profondita':                           # barre dello spettro a specchio che volano verso di te
+            bw = FW * 0.42 / BANDS
+            for i in range(BANDS):
+                hh = float(v[i]) * FH * 0.22
+                bar.color, bar.alpha = col_of(hue + i / BANDS * 0.4 + now * 0.02), int(A * 0.4)
+                for sgn in (-1, 1):
+                    bar.draw(dstrect=(cx + sgn * (i + 0.5) * bw - bw * 0.35, cy - hh, bw * 0.7, 2 * hh + 1))
+        elif p == 'tunnelluce':                           # un esagono al centro: lo zoom lo trasforma in tunnel
+            r = FH * (0.05 + 0.03 * b) * (1 + 0.5 * kick)
+            a0 = now * 0.5
+            pts = [(cx + r * math.cos(a0 + i * 1.0472), cy + r * math.sin(a0 + i * 1.0472)) for i in range(7)]
+            poly(pts, col_of(hue + now * 0.05, 0.6), min(255, 150 + 100 * level + 80 * kick) * calm, 2 + int(2 * kick))
+        else:                                             # seta: tre nastri che si avvolgono su se stessi
+            fb['t'] += dt * (0.3 + 1.6 * level)
+            t = fb['t']
+            amp = 0.3 + 0.12 * b
+            pts = [(cx + FW * amp * math.sin(t * (1.1 + 0.2 * j) + j * 2.1), cy + FH * amp * math.sin(t * (1.7 + 0.15 * j) + j * 1.3))
+                   for j in range(3)]
+            if fb['pts']:
+                for j in range(3):
+                    c = col_of(hue + j * 0.15 + now * 0.02, 0.6)
+                    poly([fb['pts'][j], pts[j]], c, A, 5)
+                    bokeh.color, bokeh.alpha = c, int(A * 0.6)
+                    sz = (16 + 30 * b) * k
+                    bokeh.draw(dstrect=(pts[j][0] - sz / 2, pts[j][1] - sz / 2, sz, sz))
+            fb['pts'] = pts
 
-    def galaxy(dt, level, high, bass, calm):
-        nonlocal galaxy_rot
-        galaxy_rot += dt * (0.04 + 0.5 * level)
-        cx, cy = SW / 2, SH * 0.47
-        g = SH * (0.25 + 0.15 * min(bass, 1.2) + 0.1 * kick)
-        bokeh.color, bokeh.alpha = (255, 210, 160), int(min(255, 120 + 100 * bass) * calm)
-        bokeh.draw(dstrect=(cx - g, cy - g * 0.6, 2 * g, 1.2 * g))
-        bar.alpha = int(min(255, 120 + 110 * high) * calm)
-        for r, a0, sz, c in gstars:
-            a = a0 + galaxy_rot * 0.6 / (r + 0.15)          # il centro gira più in fretta
-            bar.color = (int(170 + 85 * c), int(190 + 30 * c), int(255 - 60 * c))
-            ss = sz * k * (1 + 0.6 * kick)
-            bar.draw(dstrect=(cx + r * SH * 1.2 * math.cos(a), cy + r * SH * 0.55 * math.sin(a), ss, ss))
-
-    def terrain(dt, v, hue, calm):
-        nonlocal terrain_acc
-        terrain_acc += dt
-        if terrain_acc > 0.08:                            # una nuova fila di montagne ogni 80 ms
-            terrain_acc = 0.0
-            terrain_rows.insert(0, v.copy())
-            terrain_rows.pop()
-        horizon = SH * 0.52
-        bokeh.color, bokeh.alpha = (255, 90, 160), int(min(255, 120 + 120 * bass + 60 * kick) * calm)
-        g = SH * 0.42
-        bokeh.draw(dstrect=(SW / 2 - g / 2, horizon - g * 0.75, g, g))
-        xs = np.linspace(-1, 1, 33)
-        prof_x = np.abs(xs)                               # simmetrico: bassi al centro
-        n = len(terrain_rows)
-        for j in range(n - 1, -1, -1):                    # dal fondo verso chi guarda
-            z = 1 + (j + terrain_acc / 0.08) * 0.55
-            prof = np.interp(prof_x, band_pos, terrain_rows[j])
-            px = SW / 2 + xs * SW * 1.2 / z
-            py = horizon + SH * 0.48 / z - prof * SH * 0.7 / z
-            col = hsv(hue + 0.12 * j / n, 0.75, 1.0)
-            ren.draw_color = (int(col[0]), int(col[1]), int(col[2]), int(230 * (1 - j / n) * calm))
-            pts = list(zip(px.tolist(), py.tolist()))
-            for p1, p2 in zip(pts, pts[1:]):
-                ren.draw_line(p1, p2)
+        ren.target = None
+        cur.color, cur.blend_mode = (255, 255, 255), BLEND_NONE
+        cur.draw(dstrect=(0, 0, SW, SH))
 
     def silk_lines(now, hue, n, alpha):
         curve = np.interp(u, band_pos, silk) * np.sin(np.pi * u)
@@ -734,18 +764,6 @@ def run(bench=0, forced_style=None):
                 pts = [(cx + r * math.cos(t), cy + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 97).tolist()]
                 for p1, p2 in zip(pts, pts[1:]):
                     ren.draw_line(p1, p2)
-        elif name == 'fireflies':
-            fireflies(dt, now, level, high, calm)
-        elif name == 'scope':
-            scope(now, v, bass, calm)
-        elif name == 'mandala':
-            mandala(now, v, level, hue, calm)
-        elif name == 'rain':
-            rain(dt, now, level, calm)
-        elif name == 'galaxy':
-            galaxy(dt, level, high, bass, calm)
-        elif name == 'terrain':
-            terrain(dt, v, hue, calm)
         elif name == 'threads':
             threads(dt, now, level, bass, calm)
         elif name == 'bokeh':
@@ -858,6 +876,7 @@ def run(bench=0, forced_style=None):
                     eq_name = str(d.get('eq', ''))
                     eq_list = [str(x) for x in d.get('eq_list', [])] or [eq_name]
                     bright_mode = d.get('tv_bright') if d.get('tv_bright') in BRIGHT else 'normale'
+                    screen_mode = d.get('screen') if d.get('screen') in SCREENS else 'normale'
             except (OSError, ValueError):
                 pass
         if now - cec_check > 1:
@@ -880,7 +899,7 @@ def run(bench=0, forced_style=None):
                         key = d.get('key', '')
                         if not (key == key_last[0] and d['key_ts'] - key_last[1] < KEY_REPEAT):
                             act = remote.key(key, now, {'style': style_id, 'eq': eq_name, 'eqs': eq_list,
-                                                        'sleep': sleep_set, 'bright': bright_mode})
+                                                        'sleep': sleep_set, 'bright': bright_mode, 'screen': screen_mode})
                             if remote.mode == 'menu' and remote.info and not info_lines:
                                 info_lines = sys_info()
                             elif not remote.info:
@@ -899,6 +918,10 @@ def run(bench=0, forced_style=None):
                             elif kind == 'sleep':
                                 sleep_set, sleep_left = val, val * 60
                                 threading.Thread(target=api, args=('/api/cmd', {'cmd': 'sleep %d' % val}), daemon=True).start()
+                            elif kind == 'screen':
+                                screen_mode, screen_toast, giro_at = val, now, now
+                                giro_track = (st.get('title'), st.get('artist'))
+                                threading.Thread(target=api, args=('/api/config', {'screen': val}), daemon=True).start()
                             elif kind == 'player':
                                 if val == 'toggle':        # alcuni telefoni non dicono se suonano: lo capisco dal suono che arriva
                                     val = 'pause' if playing or now - sound_at < 3 else 'play'
@@ -909,6 +932,16 @@ def run(bench=0, forced_style=None):
             except (OSError, ValueError):
                 pass
         _, bg_kind, pal, decos, hue0, bright = STYLES[style_id]
+        if screen_mode == 'giro' and connected:          # giro automatico: nuovo brano (o 5 minuti) -> nuova animazione
+            tk = (st.get('title'), st.get('artist'))
+            if giro_track is None:
+                giro_track, giro_at = tk, now
+            elif (tk[0] and tk != giro_track) or (not tk[0] and now - giro_at > GIRO_EVERY):
+                giro_track, giro_at, toast_at = tk, now, now
+                style_id = next_style(style_id, 'right')
+                threading.Thread(target=api, args=('/api/config', {'tv_style': style_id}), daemon=True).start()
+        if screen_mode == 'riposo':
+            bg_kind, decos = 'black', ()
         if bright_mode == 'testo':
             bg_kind, decos = 'black', ()
         remote.tick(now)
@@ -923,6 +956,8 @@ def run(bench=0, forced_style=None):
         if bg_kind == 'black':
             ren.draw_color = (0, 0, 0, 255)
             ren.clear()
+        elif bg_kind == 'fb':
+            fb_frame(pal, dt, now, v, level, high, bass, hue, calm)
         else:
             if bg_kind == 'aurora':
                 img = field.frame(T, energy, hue)
@@ -948,7 +983,11 @@ def run(bench=0, forced_style=None):
         accent = tuple(int(c) for c in hsv(hue, 0.35, 1.0))
         dim = (200, 210, 230)
 
-        if not connected:
+        if screen_mode == 'riposo':                      # solo un piccolo orologio che vaga piano (niente stampaggio sullo schermo)
+            rx = SW / 2 + SW * 0.32 * math.sin(now / 53)
+            ry = SH / 2 + SH * 0.3 * math.sin(now / 71 + 1)
+            draw_text(text('date', time.strftime('%H:%M', lt), dim), rx, ry, 110, 'center')
+        elif not connected:
             draw_text(text('idle', time.strftime('%H:%M', lt)), SW / 2 + ox, SH * 0.36 + oy, 230, 'center')
             draw_text(text('idle2', data_it(lt), dim), SW / 2 + ox, SH * 0.36 + 85 * k + oy, 200, 'center')
             a = 150 + 60 * math.sin(now * 0.8)
@@ -1022,8 +1061,13 @@ def run(bench=0, forced_style=None):
                 ren.draw_color = accent + (int(a),)
                 ren.fill_rect((cx - w / 2, cy + 45 * k, w * pct / 100, 6 * k))
 
+        if now - screen_toast < 3:                       # livello dello schermo appena scelto
+            a = 235 * min(1.0, (3 - (now - screen_toast)) / 0.6)
+            title, hint = SCREEN_TEXT[screen_mode]
+            draw_text(text('idle2', title), SW / 2, SH * 0.42, a, 'center')
+            draw_text(text('small', hint, dim), SW / 2, SH * 0.42 + 50 * k, a * 0.8, 'center')
         # nome dello stile scelto col telecomando: compare per qualche secondo
-        if now - toast_at < 3:
+        elif now - toast_at < 3:
             a = 235 * min(1.0, (3 - (now - toast_at)) / 0.6)
             ids = list(STYLES)
             cx, cy = SW / 2, SH * 0.42
@@ -1108,7 +1152,7 @@ def selftest():
     assert img.shape == (AW, AH, 3) and img.dtype == np.uint8 and img.max() > 60
     f = Fields()
     for sid, (_, kind, pal, _, _, bright) in STYLES.items():
-        if kind in ('aurora', 'black'):
+        if kind in ('aurora', 'black', 'fb'):
             continue
         val = getattr(f, kind)(2.0, 0.8)
         assert val.shape == (AW, AH) and 0 <= val.min() and val.max() <= 1, sid
@@ -1122,7 +1166,12 @@ def selftest():
     ids = list(STYLES)
     assert next_style(ids[0], 'right') == ids[1] and next_style(ids[0], 'left') == ids[-1]
     assert next_style(ids[-1], 'right') == ids[0]
-    r, cur = Remote(), {'style': ids[0], 'eq': 'Piatto', 'eqs': ['Piatto', 'Musica'], 'sleep': 0, 'bright': 'normale'}
+    r, cur = Remote(), {'style': ids[0], 'eq': 'Piatto', 'eqs': ['Piatto', 'Musica'], 'sleep': 0, 'bright': 'normale', 'screen': 'normale'}
+    assert r.key('down', 0, cur) == ('screen', 'giro') and r.mode is None
+    assert r.key('down', 0, dict(cur, screen='giro')) == ('screen', 'riposo')
+    assert r.key('down', 0, dict(cur, screen='riposo')) is None
+    assert r.key('up', 0, dict(cur, screen='riposo')) == ('screen', 'giro')
+    assert r.key('up', 0, dict(cur, screen='giro')) == ('screen', 'normale') and r.mode is None
     assert r.key('right', 0, cur) == ('style', ids[1]) and r.mode is None
     assert r.key('up', 1, cur) is None and r.mode == 'player'
     assert r.key('right', 2, cur) is None and r.key('select', 3, cur) == ('player', 'next')

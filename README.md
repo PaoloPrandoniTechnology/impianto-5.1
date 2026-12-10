@@ -125,21 +125,24 @@ In basso titolo, artista, album e avanzamento del brano; in alto ora, data, tele
 Se l'app del telefono non invia il titolo compare "In riproduzione dal …" oppure "In pausa".
 Gira a **30 fotogrammi al secondo** in Full HD, con l'accelerazione grafica del Raspberry.
 
-### ✨ Nove stili nuovi, tutti diversi
+### ✨ Nove stili da visualizzatore musicale
 
-<img src="docs/img/tv-mosaico-nuovi.jpg" alt="I nove stili nuovi" width="100%">
+<img src="docs/img/tv-mosaico-nuovi.jpg" alt="I nove stili da visualizzatore musicale" width="100%">
+
+Ispirati ai visualizzatori classici dei lettori musicali per PC: ogni fotogramma riprende il precedente
+**ingrandito, ruotato e sfumato**, così ogni forma lascia una scia che vola via e il disegno non è mai uguale.
 
 | Stile | Com'è | Come reagisce alla musica |
 |---|---|---|
-| 🔯 **Caleidoscopio** | un fiore di luce a sei spicchi a specchio, in viola, azzurro e oro | gira e si accende coi bassi |
-| 🫧 **Lampada di lava** | bolle calde che vagano lente, si toccano e si fondono come in una lampada anni '70 | le bolle si gonfiano a ogni colpo |
-| 🌀 **Tunnel** | un tunnel azzurro in cui si viaggia verso il centro | più musica, più veloce si avanza |
-| ✨ **Lucciole** | lucciole verdi che vagano e lampeggiano in un bosco di notte | si accendono con gli acuti, volano più in fretta col volume |
-| 🌧️ **Pioggia** | pioggia sottile e cerchi dove le gocce toccano terra | scroscia più forte col volume, lampi tenui sui colpi forti |
-| 🌌 **Galassia** | una galassia a spirale con tre bracci e il nucleo luminoso | il nucleo pulsa coi bassi, i bracci ruotano più in fretta |
-| 📟 **Oscilloscopio** | la curva verde di un vecchio strumento da laboratorio, con la scia del fosforo | la curva vibra con ogni banda del suono |
-| 🪷 **Mandala** | cinque corone di raggi colorati che ruotano in versi opposti | ogni corona segue una zona del suono, dai bassi agli acuti |
-| 🏔️ **Paesaggio sonoro** | montagne a griglia sotto un sole rosa, in stile anni '80 | le montagne sono la musica: ogni fila è lo spettro di un istante, che scorre verso di te |
+| 🌀 **Vortice** | un anello d'onda che gira e viene risucchiato in un vortice di luce | più bassi, più forte il risucchio |
+| 💥 **Supernova** | una stella al centro che esplode in nuvole di scintille | un'esplosione a ogni colpo |
+| 〰️ **Onda neon** | l'onda del suono che sale lasciando una scia a strati | ogni banda del suono piega l'onda |
+| 🧲 **Magnetosfera** | centinaia di particelle che orbitano attorno a tre poli in movimento | i bassi stringono le orbite, i colpi le sparpagliano |
+| 🎆 **Fuochi d'artificio** | razzi che salgono ed esplodono in corolle colorate | un razzo a ogni colpo |
+| 🍥 **Spirale ipnotica** | sei bracci di luci colorate avvolti a spirale | girano più in fretta col volume |
+| 📊 **Spettro in profondità** | le barre dello spettro, a specchio, che volano verso di te | ogni barra è una banda del suono |
+| ⬡ **Tunnel di luce** | un esagono luminoso che diventa un tunnel ondeggiante | si allarga e si accende a ogni colpo |
+| 🎀 **Nastri di seta** | tre nastri colorati che si avvolgono nello spazio | più musica, più veloci e più ampi |
 
 <details>
 <summary><b>👀 Guarda gli stili uno per uno</b></summary>
@@ -169,7 +172,7 @@ Funziona quando sulla TV si vede l'animazione dell'impianto. Bastano **cinque ta
 | Tasto | Con nessun menu aperto | Nel menu | Nel lettore |
 |:---:|---|---|---|
 | **◀ ▶** | cambia animazione | cambia il valore della riga scelta | sceglie il pulsante |
-| **▲ ▼** | **▲** apre il lettore | sceglie la riga | chiude il lettore |
+| **▲ ▼** | **▼** giro automatico, poi riposo · **▲** torna indietro, poi apre il lettore | sceglie la riga | chiude il lettore |
 | **OK** | apre il menu | conferma e chiude (su *Informazioni* apre i dettagli) | preme il pulsante scelto |
 
 Menu e lettore **si chiudono da soli dopo 10 secondi** senza tasti premuti.
@@ -228,6 +231,24 @@ Lo chiudi con **▲** o **▼**, oppure si chiude da solo.
 > Per questo il lettore sta nel pannello del tasto SU, e i menu si chiudono da soli invece di usare Indietro.
 > Il comando play/pausa usa il Bluetooth standard (AVRCP): funziona con la gran parte dei telefoni e delle app,
 > ma qualche app potrebbe ignorarlo.
+
+
+### 🌙 Giro automatico e riposo: tasto GIÙ
+
+| Giro automatico (▼ una volta) | Schermo a riposo (▼ due volte) |
+|:---:|:---:|
+| <img src="docs/img/tv-giro.jpg" alt="Giro automatico delle animazioni" width="100%"> | <img src="docs/img/tv-riposo.jpg" alt="Schermo a riposo" width="100%"> |
+
+Il tasto **▼** porta lo schermo su tre livelli, e **▲** li ripercorre all'indietro:
+
+| Livello | Cosa si vede | ▼ | ▲ |
+|---|---|---|---|
+| **Uso normale** | l'animazione scelta | → giro automatico | apre il lettore |
+| **Giro automatico** | l'animazione **cambia da sola a ogni brano** (ogni 5 minuti se il telefono non manda i titoli) | → riposo | → uso normale |
+| **Schermo a riposo** | schermo nero con un piccolo orologio che si sposta piano; la musica continua | — | → giro automatico |
+
+A ogni cambio compare per 3 secondi il nome del livello. Le frecce ◀ ▶ e il menu OK funzionano a ogni livello,
+e il livello scelto resta anche dopo un riavvio.
 
 ---
 
