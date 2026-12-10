@@ -30,7 +30,9 @@ OPS = {'STANDBY': 'Standby', 'IMAGE_VIEW_ON': 'Accendi schermo', 'TEXT_VIEW_ON':
        'MENU_REQUEST': 'Menu', 'MENU_STATUS': 'Stato menu', 'CEC_VERSION': 'Versione CEC', 'GET_CEC_VERSION': 'Chiede versione',
        'REPORT_SHORT_AUDIO_DESCRIPTOR': 'Formati audio', 'REQUEST_SHORT_AUDIO_DESCRIPTOR': 'Chiede formati audio',
        'INITIATE_ARC': 'Avvia ARC', 'REPORT_ARC_INITIATED': 'ARC avviato', 'TERMINATE_ARC': 'Chiudi ARC',
-       'REQUEST_ARC_INITIATION': 'Chiede ARC', 'SET_MENU_LANGUAGE': 'Lingua menu', 'VENDOR_COMMAND_WITH_ID': 'Comando del produttore'}
+       'REQUEST_ARC_INITIATION': 'Chiede ARC', 'SET_MENU_LANGUAGE': 'Lingua menu', 'VENDOR_COMMAND_WITH_ID': 'Comando del produttore',
+       'GIVE_FEATURES': 'Chiede funzioni', 'REPORT_FEATURES': 'Funzioni', 'GET_MENU_LANGUAGE': 'Chiede lingua',
+       'VENDOR_COMMAND': 'Comando del produttore', 'GIVE_DECK_STATUS': 'Chiede stato lettore'}
 # tasti del telecomando TV che comandano il telefono (AVRCP via BlueZ)
 PHONE = {'play': 'Play', 'pause': 'Pause', 'pause-play-function': None, 'play-function': 'Play',
          'pause-play': None, 'stop': 'Stop', 'stop-function': 'Stop', 'forward': 'Next', 'backward': 'Previous',
@@ -51,15 +53,27 @@ def parse(lines):
         elif msg and ':' in line and line.startswith('\t') and not line.startswith('\tSequence'):
             k, v = line.strip().split(':', 1)
             if not k.startswith(('Tx', 'Approximate')):
-                msg['params'][k.strip()] = v.strip().split(' (')[0]
+                msg['params'][k.strip()] = value(v.strip())
     if msg:
         yield msg
 
 
+def value(v):
+    """'0x00a0de (Yamaha)' -> 'Yamaha', '165 (0xa5, GIVE_FEATURES)' -> 'GIVE_FEATURES', 'on (0x00)' -> 'on'"""
+    m = re.match(r'(.*?) \((?:0x[0-9a-f]+, )?(.+)\)$', v)
+    if not m:
+        return v
+    return m[1] if re.fullmatch(r'0x[0-9a-f]+', m[2]) else m[2]
+
+
 def describe(m):
     p = m['params']
-    detail = ', '.join(f'{k} {v}' for k, v in p.items())
-    if 'phys-addr' in p:
+    detail = ', '.join(p.values())
+    if 'abort-msg' in p:
+        detail = OPS.get(p['abort-msg'], p['abort-msg'].replace('_', ' ').lower()) + ': non supportato'
+    elif 'cec-version' in p:
+        detail = p['cec-version'].replace('version-', '').replace('-', '.')
+    elif 'phys-addr' in p:
         detail = PHYS.get(p['phys-addr'], p['phys-addr'])
     elif 'ui-cmd' in p:
         detail = p['ui-cmd']
@@ -147,6 +161,11 @@ Received from Audio System to all (5 to 15): SET_SYSTEM_AUDIO_MODE (0x72):
     assert bus_state['active'] == 'TV' and bus_state['key'] == 'select'
     assert bus_state['log'][0]['msg'] == 'Ingresso attivo' and bus_state['log'][0]['from'] == 'TV'
     assert bus_state['log'][2]['detail'] == 'spento'
+    assert value('0x00a0de (Yamaha)') == 'Yamaha' and value('165 (0xa5, GIVE_FEATURES)') == 'GIVE_FEATURES'
+    assert value('on (0x00)') == 'on' and value("'TV Sala'") == "'TV Sala'"
+    ab = describe({'dir': 'in', 'from': 'TV', 'to': 'Raspberry', 'op': 'FEATURE_ABORT',
+                   'params': {'abort-msg': 'GIVE_FEATURES', 'reason': 'unrecognized-op'}})
+    assert ab['detail'] == 'Chiede funzioni: non supportato', ab
     devs = scan("""\tSystem Information for device 0 (TV) from device 4 (Playback Device 1):
 \t\tPhysical Address           : 0.0.0.0
 \t\tVendor ID                  : 0x00903e (Philips)

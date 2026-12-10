@@ -284,6 +284,7 @@ class Mqtt:
         self.last = None
         self.last_bus = None
         self.key_ts = None
+        self.raw_last = ''
 
     def restart(self, c):
         if self.client:
@@ -368,7 +369,7 @@ class Mqtt:
             ('sensor', 'dispositivi'): {'name': 'Dispositivi CEC', 'state_topic': f'{b}/cec', 'icon': 'mdi:devices',
                                         'value_template': '{{ value_json.devices | length }}', 'json_attributes_topic': f'{b}/cec',
                                         'json_attributes_template': '{{ {"dispositivi": value_json.devices} | tojson }}'},
-            ('text', 'comando_cec'): {'name': 'Comando CEC', 'command_topic': f'{b}/cmd/raw', 'pattern': RAW.pattern,
+            ('text', 'comando_cec'): {'name': 'Comando CEC', 'value_template': '{{ value_json.raw_last }}', 'command_topic': f'{b}/cmd/raw', 'pattern': RAW.pattern,
                                       'min': 5, 'max': 47, 'icon': 'mdi:console', 'entity_category': 'config'},
             ('event', 'tasto'): {'name': 'Tasto telecomando TV', 'state_topic': f'{b}/event/tasto', 'event_types': KEY_EVENTS,
                                  'icon': 'mdi:remote-tv'},
@@ -376,7 +377,7 @@ class Mqtt:
         }
         for (comp, oid), cfg in ents.items():
             cfg = {**common, **cfg, 'unique_id': f'impianto51_{oid}', 'object_id': f'impianto51_{oid}'}
-            if comp in ('button', 'text'):
+            if comp == 'button':
                 cfg.pop('state_topic')
             self.client.publish(f'homeassistant/{comp}/impianto51/{oid}/config', json.dumps(cfg), retain=True)
 
@@ -403,7 +404,8 @@ class Mqtt:
         elif what == 'audio_da':
             send_cmd(next((f'audio {k}' for k, n in AUDIO_FROM.items() if n == p), ''))
         elif what == 'raw':
-            send_cmd(f'raw {p}')
+            if send_cmd(f'raw {p}'):
+                self.raw_last = p                        # la casella mostra l'ultimo comando inviato
         elif what == 'amp':
             send_cmd('amp on' if p == 'ON' else 'amp off')
         elif what == 'volume':
@@ -442,7 +444,7 @@ class Mqtt:
                'preset': c['eq']['preset'], 'tv_style': TV_STYLES[c['tv_style']],
                'bt_pairing': 'Solo su richiesta' if c['bt_pairing'] == 'window' else 'Sempre accettati',
                'tv_on': 'ON' if s.get('tv') == 'on' else 'OFF', 'mute': 'ON' if s.get('mute') == 'on' else 'OFF',
-               'audio_from': audio_from(s), 'active': s['cec'].get('active') or '-'}
+               'audio_from': audio_from(s), 'active': s['cec'].get('active') or '-', 'raw_last': self.raw_last}
         if out != self.last:
             self.client.publish(f'{self.BASE}/state', json.dumps(out), retain=True)
             self.last = out
