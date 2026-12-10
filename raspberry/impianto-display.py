@@ -41,10 +41,36 @@ def parse_latest(buf):
     return [v / 100.0 for v in struct.unpack('<%dI' % BANDS, last)], buf[n * REC:]
 
 
+class BeatDetector:
+    """Colpi di cassa per "flusso spettrale" sui bassi: conta di quanto il basso SALE da un fotogramma all'altro,
+    non quanto è forte. Così una nota di basso lunga non è un colpo, e una cassa sopra un basso pieno sì.
+    Soglia adattiva (media + 1,5 deviazioni dell'ultimo secondo e mezzo) e pausa minima tra due colpi."""
+    LOW = slice(0, 4)            # le prime bande: la zona della cassa (circa 40-120 Hz)
+    WINDOW = 45                  # fotogrammi di storia per la soglia (1,5 s a 30 fps)
+    GAP = 0.2                    # s: niente doppi colpi (fino a 300 bpm)
+
+    def __init__(self):
+        self.prev, self.hist, self.last, self.loud = 0.0, [], -10.0, 0.0
+
+    def step(self, low_bands, now):
+        x = float(np.mean(low_bands[self.LOW]))
+        flux, self.prev = max(0.0, x - self.prev), x
+        h = self.hist
+        thr = (np.mean(h) + 1.5 * np.std(h)) if len(h) > 8 else 1.0
+        h.append(flux)
+        del h[:-self.WINDOW]
+        self.loud = max(x, self.loud * 0.995)                  # quanto sono forti i bassi di questo brano
+        hit = (flux > thr and flux > 0.04 and x > 0.45 * self.loud and now - self.last > self.GAP)
+        if hit:
+            self.last = now
+        return hit
+
+
 class Spectrum:
     def __init__(self, path=PIPE):
         self.path, self.fd, self.buf = path, None, b''
         self.values = np.zeros(BANDS, np.float32)
+        self.raw = np.zeros(BANDS, np.float32)
 
     def poll(self):
         if self.fd is None:
@@ -63,6 +89,12 @@ class Spectrum:
         except OSError:
             os.close(self.fd)
             self.fd = None
+        n = len(self.buf) // REC
+        if n:
+            recs = np.frombuffer(self.buf[:n * REC], '<u4').reshape(n, BANDS)
+            self.raw = recs.max(axis=0).astype(np.float32) / 100.0
+        else:
+            self.raw = self.raw * 0.9
         latest, self.buf = parse_latest(self.buf)
         target = np.array(latest, np.float32) if latest is not None else self.values * 0.9
         self.values += (target - self.values) * 0.6
@@ -841,7 +873,7 @@ def run(bench=0, forced_style=None):
     silk = np.zeros(BANDS, np.float32)
     bass = high = level = 0.0
     peak_lvl = 0.2                                     # livello di riferimento per il guadagno automatico
-    bass_avg, beat_at, kick, ripples = 0.0, -10.0, 0.0, []   # colpi di cassa: spinta istantanea a tutti gli stili
+    beats, beat_at, kick, ripples = BeatDetector(), -10.0, 0.0, []   # colpi di cassa: spinta istantanea a tutti gli stili
     T, hue = 0.0, 0.5
     track_key, pos_val, pos_time, track_shown = None, 0, 0.0, 0.0
     last_vol, vol_shown, sound_at = None, -10.0, -10.0
@@ -867,8 +899,7 @@ def run(bench=0, forced_style=None):
         high = follow(high, float(v[18:].mean()), 0.5, 0.15)
         level = follow(level, float(v.mean()), 0.4, 0.1)
         silk = silk * 0.7 + v * 0.3
-        bass_avg = follow(bass_avg, bass, 0.05, 0.05)
-        if bass > bass_avg * 1.3 + 0.05 and now - beat_at > 0.25:
+        if beats.step(spec.raw, now):
             beat_at = now
             ripples = [r for r in ripples if now - r < RIPPLE_LIFE] + [now]
         kick = math.exp(-(now - beat_at) / 0.25)
@@ -1168,6 +1199,23 @@ def selftest():
         out = PALETTES[pal][(val * (255 * bright)).astype(np.uint8)]
         assert out.shape == (AW, AH, 3) and out.max() > 40, sid
     assert len(STYLES) == 20
+    # colpi: cassa a 120 bpm sopra una linea di basso piena che cambia nota ogni 1/8 (e un po' di rumore)
+    rnd, bd, hits, kicks = random.Random(1), BeatDetector(), [], []
+    for f in range(30 * 20):
+        t = f / 30
+        ph = t % 0.5
+        line = 0.55 + 0.1 * ((int(t * 4) * 7) % 3) / 2              # nota di basso lunga, cambia ogni 0,25 s
+        kickv = 0.35 * math.exp(-ph / 0.12)                        # colpo di cassa ogni 0,5 s
+        if t > 10:
+            line, kickv = line * 0.6, kickv * 0.6                  # seconda metà più piano: deve sentirli lo stesso
+        x = np.full(BANDS, min(1.0, line + kickv + rnd.uniform(-0.02, 0.02)), np.float32)
+        if bd.step(x, t):
+            hits.append(t)
+        if f % 15 == 0 and t > 1.5:
+            kicks.append(t)
+    found = [k for k in kicks if any(0 <= h - k < 0.07 for h in hits)]
+    false = [h for h in hits if h > 1.5 and not any(0 <= h - k < 0.07 for k in kicks)]
+    assert len(found) >= 0.9 * len(kicks) and len(false) <= 2, (len(found), len(kicks), false)
     pts = [[0.0, 0.0] for _ in range(5)]
     for _ in range(300):
         filo_step(pts, (100.0, 50.0), 0.033)
